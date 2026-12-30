@@ -2,7 +2,7 @@
 
 [中文](README.md)
 
-The fixture compiles Kotlin and Java consumers against a selected original Maven Central core JAR, then runs the same compiled classes in three separate JVMs with the original JAR, the candidate, and the original again. Baselines are 1.0.7 (default), 1.1.0, 1.2.0, 1.3.0, 1.3.1 and 1.4.0. This complements recompilation against the candidate by exercising existing inline, default-argument, and direct Java JVM references. Development sources use **2.0.0**; the stable public release is **1.4.0**. This entry verifies isolated local candidates by default and does not replace public dependency verification.
+The fixture compiles Kotlin and Java consumers against a selected original Maven Central core JAR, then runs the same compiled classes in three separate JVMs with the original JAR, the candidate, and the original again. Baselines are 1.0.7 (default), 1.1.0, 1.2.0, 1.3.0, 1.3.1 and 1.4.0. This complements recompilation against the candidate by exercising existing inline, default-argument, and direct Java JVM references. Both the source and the public release are at **2.0.0**. This entry verifies isolated local candidates by default and does not replace public dependency verification.
 
 ## Run
 

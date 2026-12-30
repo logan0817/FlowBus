@@ -2,15 +2,15 @@
 
 [中文](../README.md) · [Project home](../../README_EN.md)
 
-The latest stable version is **1.4.0**, published to Maven Central on 2026-11-16, with core, Android and optional Compose coordinates. Public artifact, signature and independent consumer acceptance is recorded in the [release notes](release-notes-1.4.0.md).
+The latest stable version is **2.0.0**, published to Maven Central on 2026-12-30, with core, Android and optional Compose coordinates. Public artifact, signature and independent consumer acceptance is recorded in the [release notes](release-notes-2.0.0.md).
 
-[2.0 quick start](quick-start-2.0.md) · [2.0 development API and migration](migration-2.0.md) · [Draft 2.0 release notes](release-notes-2.0.0.md) · [Implementation status (Chinese)](../implementation-plan-2.0.0.md)
+[2.0 quick start](quick-start-2.0.md) · [Migrate from 1.x](migration-2.0.md) · [2.0 release notes](release-notes-2.0.0.md) · [Implementation status (Chinese)](../implementation-plan-2.0.0.md)
 
 ## User guides
 
 | Guide | Content |
 | --- | --- |
-| [1.4.0 quick start](../../README_EN.md#5-minute-quick-start) | Installation, global events, owners, and named channels |
+| [2.0.0 quick start](../../README_EN.md#5-minute-quick-start) | Installation, global events, owners, and named channels |
 | [Android](../../library-android/README_EN.md) | Lifecycle, suspend callbacks, explicit instances, owner configuration |
 | [Core](../../flowbus-core/README_EN.md) | Kotlin/JVM, instances, scopes, sticky, and diagnostics |
 | [Compatibility](compatibility.md) | Toolchains, legacy consumers, device checks, and limits |
@@ -23,6 +23,7 @@ The sample app is in [app](../../app). [flowbus-compose](../../library-compose/R
 
 | Version | Status | Changes |
 | --- | --- | --- |
+| [2.0.0](release-notes-2.0.0.md) | Published | Bound event streams, subscription readiness and replay expiry |
 | [1.4.0](release-notes-1.4.0.md) | Published | Optional event diagnostics and logger isolation |
 | [1.3.1](release-notes-1.3.1.md) | Published | Sticky ordering, scope creation failure and lifecycle threshold fixes |
 | [1.3.0](release-notes-1.3.0.md) | Published | Subscription notification, Java, optional Compose, channel diagnostics |

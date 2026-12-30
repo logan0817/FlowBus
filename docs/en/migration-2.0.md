@@ -1,8 +1,8 @@
-# FlowBus 2.0 development guide
+# Migrating to FlowBus 2.0
 
 [中文](../migration-2.0.md) · [First install and examples](quick-start-2.0.md)
 
-These APIs belong to the local **2.0.0** build. Published installation examples remain on 1.4.0.
+When upgrading from 1.x, move all FlowBus dependencies to **2.0.0** together.
 
 ```kotlin
 import com.logan.flowbus.core.*

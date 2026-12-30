@@ -2,21 +2,21 @@
 
 # FlowBus Compose
 
-**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+**2.0.0 on Maven Central** · [Quick start](../docs/en/quick-start-2.0.md) · [Migrate from 1.x](../docs/en/migration-2.0.md) · [Release notes](../docs/en/release-notes-2.0.0.md)
 
-`flowbus-compose` is an optional Jetpack Compose artifact. `FlowBusEffect` collects events while an explicit owner is in its active lifecycle state. Version 1.4.0 uses core, Compose runtime and Lifecycle. The development build also uses Compose UI for the default owner. Material and Navigation remain optional. Neither `flowbus-core` nor `flowbus` transitively adds it.
+`flowbus-compose` is optional. `FlowBusEffect` follows the current composition’s lifecycle owner by default and accepts an explicit owner. The module uses Core, Lifecycle, Compose runtime and Compose UI. The base artifacts keep their dependencies separate from Compose.
 
 ## Installation
 
-The stable version is **1.4.0**, published to Maven Central. This coordinate is available since 1.3.0; 1.2.0 does not contain this module.
+The stable version is **2.0.0**, published to Maven Central. This coordinate is available since 1.3.0; 1.2.0 does not contain this module.
 
 Configure `mavenCentral()` in the consumer repositories, then declare:
 
 ```kotlin
-implementation("io.github.logan0817:flowbus-compose:1.4.0")
+implementation("io.github.logan0817:flowbus-compose:2.0.0")
 ```
 
-**1.4.0 is published to Maven Central.** It adds optional event diagnostics and isolates logger failures while preserving existing contracts. See the [1.4.0 release notes](../docs/en/release-notes-1.4.0.md) for verification, costs and rollback.
+See [2.0.0 release notes](../docs/en/release-notes-2.0.0.md) for compatibility, verification and rollback.
 
 Use the isolated [local candidate workflow](../CONTRIBUTING.md#candidate-builds) only when verifying local source changes; candidate verification does not establish public publication.
 
@@ -71,7 +71,7 @@ A one-shot `CompletableDeferred` may coordinate initial subscription only; it ca
 
 Select `isSticky = true` explicitly for sticky collection. Ordinary and sticky streams are separate, and lifecycle restarts can replay again. Use `StateFlow`, business state, or persistence for restorable UI state and business results that must not be missed.
 
-Version 1.4.0 adds optional [core event diagnostics](../flowbus-core/README_EN.md#event-diagnostics-140), included in the published `1.4.0` coordinates. Install on the injected source before the effect obtains its Flow to track actual subscription start/end. Callback-only updates still do not resubscribe; lifecycle stop requests cancellation, and the end record waits for actual exit. The installer owns the diagnostic handle, without changing effect or source ownership.
+Since 1.4.0, you can enable optional [core event diagnostics](../flowbus-core/README_EN.md#event-diagnostics-140). Install on the injected source before the effect obtains its Flow to track actual subscription start/end. Callback-only updates still do not resubscribe; lifecycle stop requests cancellation, and the end record waits for actual exit. The installer owns the diagnostic handle, without changing effect or source ownership.
 
 ## Build combination and verification
 

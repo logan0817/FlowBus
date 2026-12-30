@@ -2,9 +2,9 @@
 
 # FlowBus
 
-**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](docs/en/quick-start-2.0.md) or [Migrate from 1.x](docs/en/migration-2.0.md).
+**2.0.0 on Maven Central** · [Quick start](docs/en/quick-start-2.0.md) · [Migrate from 1.x](docs/en/migration-2.0.md) · [Release notes](docs/en/release-notes-2.0.0.md)
 
-Development sources add non-consuming sticky reads; see [core](flowbus-core/README_EN.md#sticky-peek) / [Android](library-android/README_EN.md#sticky-peek). This feature is unreleased; installation coordinates below still refer to published 1.4.0.
+Use `event` for notifications, `signal` for events without data and `replayEvent` for history with optional expiry. Read sticky values without consuming them in [Core](flowbus-core/README_EN.md#sticky-peek) or [Android](library-android/README_EN.md#sticky-peek).
 
 FlowBus is a Flow-first event framework built on Kotlin Coroutines / Flow. It is designed for event broadcast, named channels, scoped events, and sticky latest-value replay in Android and Kotlin projects.
 
@@ -29,7 +29,7 @@ Android projects should usually start with `flowbus`:
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 Pure Kotlin / Coroutines / non-Android projects should use `flowbus-core`:
@@ -37,7 +37,7 @@ Pure Kotlin / Coroutines / non-Android projects should use `flowbus-core`:
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus-core.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus-core)
 
 ```gradle
-implementation("io.github.logan0817:flowbus-core:1.4.0")
+implementation("io.github.logan0817:flowbus-core:2.0.0")
 ```
 
 Module choice:
@@ -179,13 +179,13 @@ viewLifecycleOwner.collectEvent(eventFlow<RefreshHomeEvent>()) { event ->
 
 <a id="version-131"></a>
 
-## Version 1.4.0
+## Version 2.0.0
 
-The latest stable version is **1.4.0**, published to Maven Central on 2026-11-16. It adds optional event diagnostics and isolates custom logger failures while retaining delivery, cancellation, sticky, scope and existing configuration ABI contracts.
+**2.0.0** was published to Maven Central on 2026-12-30. Bind an event to its source, wait for subscriptions and choose which values to replay. Migrate senders and receivers together when switching from the legacy Android global to `FlowBus.global`.
 
-- Android: `io.github.logan0817:flowbus:1.4.0`; JVM: `io.github.logan0817:flowbus-core:1.4.0`.
-- Compose consumers optionally add `implementation("io.github.logan0817:flowbus-compose:1.4.0")`; the two base coordinates do not pull in Compose.
-- [1.4.0 usage, verified artifacts, costs and rollback](docs/en/release-notes-1.4.0.md); [historical 1.3.1 fixes](docs/en/release-notes-1.3.1.md); [1.3.0 features](docs/en/release-notes-1.3.0.md); [historical 1.2.0 notes](docs/en/release-notes-1.2.0.md).
+- Android: `io.github.logan0817:flowbus:2.0.0`; JVM: `io.github.logan0817:flowbus-core:2.0.0`.
+- Compose consumers optionally add `implementation("io.github.logan0817:flowbus-compose:2.0.0")`; the two base coordinates do not pull in Compose.
+- [2.0.0 verification and rollback](docs/en/release-notes-2.0.0.md) · [1.4.0 usage, verified artifacts, costs and rollback](docs/en/release-notes-1.4.0.md); [historical 1.3.1 fixes](docs/en/release-notes-1.3.1.md); [1.3.0 features](docs/en/release-notes-1.3.0.md); [historical 1.2.0 notes](docs/en/release-notes-1.2.0.md).
 
 Diagnostics are disabled by default. Install the observer before obtaining a Flow for full subscription tracking; enable it temporarily because it has measured costs. See [usage](flowbus-core/README_EN.md#event-diagnostics-140) and the [implementation and acceptance record](docs/implementation-plan-1.4.0.md).
 
@@ -225,7 +225,7 @@ Contributors can start with `./gradlew :flowbus-core:test :library-android:testD
 
 ## Sample app
 
-Run the [app module](./app) in Android Studio to try the local 2.0 development build. Tap **Send** on the home screen. The count updates when the receiver runs. At a window width of 720dp or more, the [two-pane home screen](docs/demo/wide-en.png) puts the signal and tools on the left and examples on the right. Each pane scrolls independently.
+Run the [app module](./app) in Android Studio to try the 2.0 examples. Tap **Send** on the home screen. The count updates when the receiver runs. At a window width of 720dp or more, the [two-pane home screen](docs/demo/wide-en.png) puts the signal and tools on the left and examples on the right. Each pane scrolls independently.
 
 <img src="docs/demo/home-en.png" alt="Sample app showing the live signal and examples" width="300" />
 

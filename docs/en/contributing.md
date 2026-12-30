@@ -66,6 +66,6 @@ repositories {
 }
 ```
 
-For centralized repository management, put this in `dependencyResolutionManagement.repositories` in the consumer's `settings.gradle.kts`. For the local candidate, use `implementation("io.github.logan0817:flowbus:1.4.0")` on Android, or `implementation("io.github.logan0817:flowbus-core:1.4.0")` on JVM. Local consumption does not establish publication or complete device acceptance.
+For centralized repository management, put this in `dependencyResolutionManagement.repositories` in the consumer's `settings.gradle.kts`. For the local candidate, use `implementation("io.github.logan0817:flowbus:2.0.0")` on Android, or `implementation("io.github.logan0817:flowbus-core:2.0.0")` on JVM. Local consumption does not establish publication or complete device acceptance.
 
-Current sources and the public stable version are **1.4.0**. Local source changes still require an isolated candidate repository; public availability does not verify those changes. Optional Compose uses `io.github.logan0817:flowbus-compose:1.4.0`. See the [implementation plan](../implementation-plan-1.4.0.md) and [release notes](release-notes-1.4.0.md). Never overwrite a published version.
+Current sources and the public stable version are **2.0.0**. Local source changes still require an isolated candidate repository; public availability does not verify those changes. Optional Compose uses `io.github.logan0817:flowbus-compose:2.0.0`. See the [implementation plan](../implementation-plan-2.0.0.md) and [release notes](release-notes-2.0.0.md). Never overwrite a published version.

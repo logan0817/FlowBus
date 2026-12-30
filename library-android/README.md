@@ -2,7 +2,7 @@
 
 # FlowBus Android
 
-**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+**正式版 2.0.0** · [从零接入](../docs/quick-start-2.0.md) · [从 1.x 迁移](../docs/migration-2.0.md) · [发布说明](../docs/release-notes-2.0.0.md)
 
 `library-android` 是 FlowBus 的 Android 适配模块。
 
@@ -11,12 +11,12 @@ Gradle 模块目录名是 `library-android`，对外发布的依赖坐标是：
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 如果你是 Android 项目接入 FlowBus，通常就从这个模块开始，不需要先研究 `flowbus-core`。
 
-**1.4.0 已发布到 Maven Central。** 增加可选事件排障并隔离 logger 异常，保留既有契约。公开验收、成本与回退见 [1.4.0 发布说明](../docs/release-notes-1.4.0.md)。
+兼容变化、验收范围和回退步骤见 [2.0.0 发布说明](../docs/release-notes-2.0.0.md)。
 
 ## 阅读导航
 
@@ -46,7 +46,7 @@ FlowBus 适合“某个地方发出通知，多个地方可能关心”的异步
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 ### 2. 定义一个事件类型
@@ -461,9 +461,9 @@ val channelEvent = sessionReadyChannel.consumeStickyLatest()
 
 <a id="sticky-peek"></a>
 
-### 不清空缓存地读取最近值（未发布）
+### 不清空缓存地读取最近值（2.0 起）
 
-当前开发源码新增以下入口，公开 1.4.0 尚不包含：
+2.0.0 新增以下只读入口。
 
 ```kotlin
 val latest = peekStickyLatestEvent<SessionReadyEvent>()
@@ -525,7 +525,7 @@ viewLifecycleOwner.onEvent<MainUiEvent> { event ->
 
 ## 按通道配置
 
-从已发布的 1.2.0 起提供，1.1.0 不包含这些 API。通过 Maven Central 使用 `io.github.logan0817:flowbus-core:1.4.0` 或 `io.github.logan0817:flowbus:1.4.0`；变化与验收记录见[发布说明](../docs/release-notes-1.2.0.md)。
+从已发布的 1.2.0 起提供，1.1.0 不包含这些 API。通过 Maven Central 使用 `io.github.logan0817:flowbus-core:2.0.0` 或 `io.github.logan0817:flowbus:2.0.0`；变化与验收记录见[发布说明](../docs/release-notes-1.2.0.md)。
 
 <a id="android-owner-configuration"></a>
 
@@ -726,7 +726,7 @@ if (snapshot != null) {
 
 ## 1.4.0：Android 事件排障
 
-以下 API 已包含在正式 `flowbus:1.4.0` 坐标中。验证源码修改时再使用[本地候选流程](../CONTRIBUTING.md#candidate-builds)。
+以下 API 自 1.4.0 起提供。验证源码修改时再使用[本地候选流程](../CONTRIBUTING.md#candidate-builds)。
 
 先安装观察器，再获取 Flow 或注册需要跟踪的订阅。例如在 Fragment 主线程观察 Activity 来源：
 
@@ -777,7 +777,7 @@ FlowBusAndroid.configure(
 
 Android 模块没有单独做 UI 面板式诊断。
 
-需要调试底层事件元数据时，可使用 core `FlowBus.inspect()`；1.3.0 开发版另外提供上述 `FlowEventBus.inspectChannel(key)` 和 Java 通道诊断入口。
+需要调试底层事件元数据时，可使用 core `FlowBus.inspect()`；自 1.3.0 起还可使用上述 `FlowEventBus.inspectChannel(key)` 和 Java 通道诊断入口。
 
 写日志前请确认 `eventName`、`scopeName` 没有包含手机号、token、订单号等敏感值。
 

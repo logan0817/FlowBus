@@ -2,21 +2,21 @@
 
 # FlowBus Compose
 
-**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+**正式版 2.0.0** · [从零接入](../docs/quick-start-2.0.md) · [从 1.x 迁移](../docs/migration-2.0.md) · [发布说明](../docs/release-notes-2.0.0.md)
 
-`flowbus-compose` 是可选的 Jetpack Compose 适配坐标，通过 `FlowBusEffect` 在明确 owner 的活跃生命周期内收集事件。正式 1.4.0 依赖 core、Compose runtime 和 Lifecycle。开发版为默认 owner 增加 Compose UI 运行时依赖，仍不包含 Material 和 Navigation；现有 `flowbus-core` 与 `flowbus` 不会传递依赖它。
+`flowbus-compose` 是可选模块。`FlowBusEffect` 默认跟随当前组合的生命周期所有者，也可以显式传入 owner。该模块依赖 Core、Lifecycle、Compose runtime 和 Compose UI。两个基础坐标不会传递引入 Compose。
 
 ## 安装
 
-当前正式版本为 **1.4.0**，已发布到 Maven Central。此坐标自 1.3.0 起提供，1.2.0 不包含该模块。
+当前正式版本为 **2.0.0**，已发布到 Maven Central。此坐标自 1.3.0 起提供，1.2.0 不包含该模块。
 
 在消费者仓库配置 `mavenCentral()`，然后声明：
 
 ```kotlin
-implementation("io.github.logan0817:flowbus-compose:1.4.0")
+implementation("io.github.logan0817:flowbus-compose:2.0.0")
 ```
 
-**1.4.0 已发布到 Maven Central。** 增加可选事件排障并隔离 logger 异常，保留既有契约。公开验收、成本与回退见 [1.4.0 发布说明](../docs/release-notes-1.4.0.md)。
+兼容变化、验收范围和回退步骤见 [2.0.0 发布说明](../docs/release-notes-2.0.0.md)。
 
 仅在验证本地源码修改时，使用[本地候选安装流程](../CONTRIBUTING.md#candidate-builds)和隔离仓库；候选验收不能代替公开发布。
 
@@ -71,7 +71,7 @@ fun RefreshEvents(
 
 需要 sticky 时显式选择 `isSticky = true`。普通与 sticky 独立分流，生命周期重进可能再次回放。可恢复页面状态和不可遗漏的业务结果使用 `StateFlow`、业务状态或持久化机制。
 
-1.4.0增加可选的 [core 事件排障观察](../flowbus-core/README.md#event-diagnostics-140)，已包含在公开 `1.4.0` 坐标中。先在注入来源上安装，再由 effect 取得 Flow，才能完整观察实际订阅起止；回调更新仍不重订阅，生命周期停止只请求取消，结束记录等待真正退出。诊断句柄由安装方关闭，不改变 effect 或来源的所有权。
+自 1.4.0 起支持可选的 [core 事件排障观察](../flowbus-core/README.md#event-diagnostics-140)。先在注入来源上安装，再由 effect 取得 Flow，才能完整观察实际订阅起止；回调更新仍不重订阅，生命周期停止只请求取消，结束记录等待真正退出。诊断句柄由安装方关闭，不改变 effect 或来源的所有权。
 
 ## 构建组合与验证入口
 

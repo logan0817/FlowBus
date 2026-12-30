@@ -2,11 +2,13 @@
 
 [English](en/compatibility.md) · [文档索引](README.md)
 
-正式 1.4.0 提供 Kotlin/JVM core、Android 适配和可选 Compose 三个坐标。Android 和 Compose 坐标传递依赖同版本 core，不提供 Kotlin Multiplatform、跨进程或 Navigation 制品。
+正式 2.0.0 提供 Kotlin/JVM core、Android 适配和可选 Compose 三个坐标。Android 和 Compose 坐标传递依赖同版本 core，不提供 Kotlin Multiplatform、跨进程或 Navigation 制品。
 
-## 2.0.0 开发版
+## 2.0.0 正式发布验收
 
-三个坐标需使用同一版本。Core 仍面向 JVM 8，Android 最低 API 21。可选 Compose 模块为默认 LifecycleOwner 新增 Compose UI 运行时依赖。1.4.0 的公开符号与候选逐模块核对。普通 Flow 现在使用只读包装，依赖强转为 MutableSharedFlow 的调用需改用 inspect 或订阅就绪通知。旧 Android 全局与 Core 默认实例继续隔离。[迁移指南](migration-2.0.md)和[实施记录](implementation-plan-2.0.0.md)列出了验证范围，下面的历史结果仅对应原版本。
+[2.0.0 公开制品、设备验收与回退](release-notes-2.0.0.md)
+
+三个坐标需使用同一版本。Core 仍面向 JVM 8，Android 最低 API 21。可选 Compose 模块为默认 LifecycleOwner 新增 Compose UI 运行时依赖。1.4.0 的公开符号与 2.0.0 逐模块核对。普通 Flow 现在使用只读包装，依赖强转为 MutableSharedFlow 的调用需改用 inspect 或订阅就绪通知。旧 Android 全局与 Core 默认实例继续隔离。[迁移指南](migration-2.0.md)和[实施记录](implementation-plan-2.0.0.md)列出了验证范围，下面的历史结果仅对应原版本。
 
 ## 1.4.0 正式发布验收
 

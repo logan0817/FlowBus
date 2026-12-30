@@ -2,7 +2,7 @@
 
 # FlowBus Core
 
-**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+**2.0.0 on Maven Central** · [Quick start](../docs/en/quick-start-2.0.md) · [Migrate from 1.x](../docs/en/migration-2.0.md) · [Release notes](../docs/en/release-notes-2.0.0.md)
 
 In 2.0 use `awaitAllSubscribed(a, b)` for overlapping registrations. Signals accept buffer and overflow settings. `removeScope(handle)` checks the exclusive handle identity on this bus, while `removeScope(name)` clears the current session by name. See [session migration](../docs/en/migration-2.0.md#close-the-intended-session).
 
@@ -65,14 +65,14 @@ Cleanup APIs have 2 extra rules:
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus-core.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus-core)
 
 ```gradle
-implementation("io.github.logan0817:flowbus-core:1.4.0")
+implementation("io.github.logan0817:flowbus-core:2.0.0")
 ```
 
-The latest released version is **1.4.0**, available from Maven Central. Features marked “since 1.3” below are available through the dependency above. See the [release notes](../docs/en/release-notes-1.4.0.md) for publication evidence and the [release checklist](../docs/en/release-checklist.md) for local candidate verification.
+The latest released version is **2.0.0**, available from Maven Central. Features marked “since 1.3” below are available through the dependency above. See the [release notes](../docs/en/release-notes-2.0.0.md) for publication evidence and the [release checklist](../docs/en/release-checklist.md) for local candidate verification.
 
 <a id="start-with-the-shortest-path"></a>
 
-**1.4.0 is published to Maven Central.** It adds optional event diagnostics and isolates logger failures while preserving existing contracts. See the [1.4.0 release notes](../docs/en/release-notes-1.4.0.md) for verification, costs and rollback.
+See [2.0.0 release notes](../docs/en/release-notes-2.0.0.md) for compatibility, verification and rollback.
 
 When a callback receives sticky `1` and immediately publishes `2`, replay keeps `2`. After successful publications complete, replay retains the tail in publication order. Cancelling a suspended sender before successful resumption does not commit replay or retract existing live delivery; cancelling its Job after success does not roll back history. Concurrent live delivery and replay snapshots do not form a cross-coroutine transaction, and `accepted` does not mean business processing completed.
 
@@ -400,7 +400,7 @@ It does not mean subscribers already handled the event. `DROP_OLDEST` / `DROP_LA
 
 ## Channel configuration
 
-Available in the published 1.2.0 release; 1.1.0 does not provide these APIs. Use Maven Central with `io.github.logan0817:flowbus-core:1.4.0` or `io.github.logan0817:flowbus:1.4.0`, and [release notes](../docs/en/release-notes-1.2.0.md) for changes and evidence.
+Available in the published 1.2.0 release; 1.1.0 does not provide these APIs. Use Maven Central with `io.github.logan0817:flowbus-core:2.0.0` or `io.github.logan0817:flowbus:2.0.0`, and [release notes](../docs/en/release-notes-1.2.0.md) for changes and evidence.
 
 ### Core, scopes, and explicit instances
 
@@ -673,7 +673,7 @@ Removing an individual Flow retains its configuration. Complete scope cleanup ma
 
 ### 1.4.0: observe publication, subscriptions, and failures
 
-These APIs are available in the published **1.4.0** coordinates above. See the [release notes](../docs/en/release-notes-1.4.0.md) for verification and costs; use the [local candidate workflow](../CONTRIBUTING.md#candidate-builds) when testing source changes.
+These APIs have been available since 1.4.0. See the [release notes](../docs/en/release-notes-1.4.0.md) for verification and costs; use the [local candidate workflow](../CONTRIBUTING.md#candidate-builds) when testing source changes.
 
 Install an observer on the source bus to distinguish instances, investigate missing events with the same name, or track repeated subscriptions. It covers that instance's root and named scopes, without observing other instances:
 
@@ -810,9 +810,9 @@ Sticky replay is managed separately from live broadcast. After the underlying se
 
 <a id="sticky-peek"></a>
 
-### Read the latest value without clearing replay (unreleased)
+### Read the latest value without clearing replay (since 2.0)
 
-Development sources add `peekStickyLatest`; the published Maven Central 1.4.0 artifacts do not contain this API.
+Use `peekStickyLatest` to read the latest value while keeping the entire replay history.
 
 ```kotlin
 val bus = FlowBus()

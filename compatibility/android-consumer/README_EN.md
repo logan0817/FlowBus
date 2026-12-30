@@ -4,7 +4,7 @@
 
 This directory holds source fixtures for an independent consumer of the real candidate Maven artifacts after release R8. It is not a standalone Gradle project or a published library. It does not add production dependencies, raise minSdk, or configure production signing.
 
-This entry verifies the local source version from `gradle.properties`, currently the **published 1.4.0**, while the stable public release is **1.4.0**. The current APK includes original-compiled 1.1.0 and 1.3.0 fixtures. Android 1.0.7 / 1.2.0 / 1.3.1 use static symbol checks, without claims of executing those versions' original-compiled Android bytecode on a device. Candidate and public dependency verification remain separate; the [1.4.0 release notes](../../docs/en/release-notes-1.4.0.md) do not certify the current candidate.
+This entry verifies the local source version from `gradle.properties`, currently **2.0.0** on Maven Central. The current APK includes original-compiled 1.1.0 and 1.3.0 fixtures. Android 1.0.7 / 1.2.0 / 1.3.1 use static symbol checks, without claims of executing those versions' original-compiled Android bytecode on a device. Candidate and public dependency verification remain separate; the [2.0.0 release notes](../../docs/en/release-notes-2.0.0.md) do not certify the current candidate.
 
 ## Generate and build
 

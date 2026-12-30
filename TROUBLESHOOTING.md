@@ -2,17 +2,17 @@
 
 [项目首页](README.md) · [文档索引](docs/README.md)
 
-## 2.0 开发版接入问题
+## 2.0 接入问题
 
 | 现象 | 先检查 | 处理方式 |
 |---|---|---|
-| 找不到 event、eventBus 或 FlowBusEffect | 使用方实际解析的模块和版本 | 按[快速开始](docs/quick-start-2.0.md)配置本地快照。Android 与 Compose 分别添加相应坐标 |
+| 找不到 event、eventBus 或 FlowBusEffect | 使用方实际解析的模块和版本 | 按[快速开始](docs/quick-start-2.0.md)配置 Maven Central 并采用 2.0.0。Android 与 Compose 分别添加相应坐标 |
 | Java 找不到 get 或 getEventBus | 是否复制了早期开发版的生成方法 | 使用 `FlowBusJava.eventBus(activity).stream(spec)`。Kotlin 仍用 `activity.eventBus[spec]` |
 | 提示 `type` 或 `mode` 冲突 | 报错中的事件名、作用域及已绑定值 → 请求值 | 收发两端共享同一声明。不同含义的事件拆名，移除流后原配置仍保留 |
 | `awaitSubscribed()` 一直等待 | 接收方是否已 STARTED，调用协程是否阻塞了主线程 | 只在独立协程等待，给一次性验证设置超时。接收方生命周期结束时处理取消 |
 | `tryPublish` 返回拒绝 | 查看 `rejectionReason` 和缓冲策略 | 零缓冲普通事件在有订阅者时用独立协程调用 `emit`。不要在自己的串行回调内等待同一流腾出空间 |
 
-## 2.0 开发版事件未收到或重复回放
+## 2.0 事件未收到或重复回放
 
 1. 核对发送端和接收端的来源。旧 Android 全局使用 `FlowBusAndroid.legacyGlobal`，新版默认使用 `FlowBus.global`。Activity 与 Fragment 各自的 ViewModelStore 也可能不同。
    收发两端可调用 `diagnosticChannel()`，依次比较 `busId`、`storeId` 和 `flowId`。只记录数字，避免打印业务名称。仅存在旧 API 的另一种分流时，查询可能返回 `null`。共享作用域重建后，旧订阅仍可能留在旧流上，详情见[流身份对照](docs/migration-2.0.md#对照收发两端的流身份)。
@@ -156,7 +156,7 @@ inspect().config 显示 bus 默认值；tryPostResult/tryPostStickyResult.overfl
 
 ## 1.3.1 的边界修复与升级排查
 
-当前公开版本为 **1.4.0**，已发布到 Maven Central。以下保留 1.3.0 已复现问题与 1.3.1 修复记录；当前排障 API 与正式验收见 [1.4.0 发布说明](docs/release-notes-1.4.0.md)。
+当前公开版本为 **2.0.0**，已发布到 Maven Central。以下保留 1.3.0 已复现问题与 1.3.1 修复记录；当前版本的公开验收见 [2.0.0 发布说明](docs/release-notes-2.0.0.md)。
 
 ### sticky 回调再次发送后，最近值反而变旧
 
@@ -182,7 +182,7 @@ owner 本身已经销毁且阈值合法时，应正常不订阅并完成 Job。�
 
 ## 1.4.0：用事件记录定位收不到与订阅退出
 
-本节针对已发布的 **1.4.0**，可直接解析 Maven Central 正式坐标。验证本地修改时使用[隔离本地流程](CONTRIBUTING.md#candidate-builds)；API 与完整契约见 [core](flowbus-core/README.md#event-diagnostics-140) 和 [Android](library-android/README.md#event-diagnostics-140)。
+本节介绍自 1.4.0 起提供的诊断功能。当前可直接使用 Maven Central 的 **2.0.0**。验证本地修改时使用[隔离本地流程](CONTRIBUTING.md#candidate-builds)；API 与完整契约见 [core](flowbus-core/README.md#event-diagnostics-140) 和 [Android](library-android/README.md#event-diagnostics-140)。
 
 ### 同名事件发送和订阅看起来正常，仍然收不到
 

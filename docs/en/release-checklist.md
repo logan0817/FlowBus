@@ -1,14 +1,14 @@
 # FlowBus Pre-release checklist
 
-Release candidate, unpublished · VERSION_NAME=2.0.0 · APP_VERSION_NAME=2.0.0 · APP_VERSION_CODE=14
+Published to Maven Central · VERSION_NAME=2.0.0 · APP_VERSION_NAME=2.0.0 · APP_VERSION_CODE=14
 
-**1.4.0 is published to Maven Central.** Source versions: VERSION_NAME=1.4.0, APP_VERSION_NAME=1.4.0, APP_VERSION_CODE=13; test APKs use versionCode=3. Fixed source, main CI, public artifacts, signatures and independent consumer verification are recorded in the [release notes](release-notes-1.4.0.md). Subsequent changes require the affected checks.
+**2.0.0 is published to Maven Central.** Source versions: VERSION_NAME=2.0.0, APP_VERSION_NAME=2.0.0, APP_VERSION_CODE=14; test APKs use versionCode=3. Fixed source, main CI, public artifacts, signatures and independent consumer verification are recorded in the [release notes](release-notes-2.0.0.md). Subsequent changes require the affected checks.
 
-The stable version is **1.4.0**. The reusable procedure below prepares core, Android and optional Compose artifacts; keep historical 1.3.1 and earlier evidence distinct.
+The stable version is **2.0.0**. The reusable procedure below prepares core, Android and optional Compose artifacts; keep historical 1.4.0 and earlier evidence distinct.
 
 [中文](../release-checklist.md)
 
-The [2.0 implementation record](../implementation-plan-2.0.0.md) tracks development checks and gaps. For published versions see the [1.4.0 release notes](release-notes-1.4.0.md) and earlier releases in the [index](README.md).
+The [2.0 implementation record](../implementation-plan-2.0.0.md) tracks implementation and verification. For published versions see the [2.0.0 release notes](release-notes-2.0.0.md) and earlier releases in the [index](README.md).
 
 Run both [quick starts](quick-start-2.0.md) against the sealed candidate. Check all three dependencies against the source version and compare executable snippets across languages. Require an exact `Received Inbox` line from the JVM and build the Android, Java and Compose examples. Verify the tap and receipts separately on a device.
 
@@ -185,7 +185,7 @@ Publication is in gradle/release-publishing.gradle.kts and validation in gradle/
 
 After authorized publication and Central availability, resolve the final version remotely in independent consumers and run core/Android normal/sticky, Java interoperability and optional Compose effect smoke checks. Verify all three resolved versions so local candidates or old caches cannot stand in for published artifacts.
 
-For the 2.0 development build, roll back to published **1.4.0**. Restore call sites, original bus mappings and all selected artifacts together, then rebuild and restart. See the [rollback steps](migration-2.0.md). Dropping an unpublished deployment requires separate authorization.
+For 2.0.0, roll back to published **1.4.0**. Restore call sites, original bus mappings and all selected artifacts together, then rebuild and restart. See the [rollback steps](migration-2.0.md). Dropping an unpublished deployment requires separate authorization.
 
 ## Retained 1.3.0 gates
 
