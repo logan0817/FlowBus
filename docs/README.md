@@ -4,11 +4,13 @@
 
 最新正式版本为 **1.4.0**，已于 2026-11-16 发布到 Maven Central，包含 core、Android 和可选 Compose 三个坐标。公开制品、签名与独立消费者验收见[发布说明](release-notes-1.4.0.md)。
 
+[2.0 从零接入](quick-start-2.0.md) · [2.0 发布说明草稿](release-notes-2.0.0.md) · [2.0 开发进度](implementation-plan-2.0.0.md) · [开发版接入与迁移](migration-2.0.md)
+
 ## 使用指南
 
 | 文档 | 内容 |
 | --- | --- |
-| [快速开始](../README.md#5-分钟上手) | 安装、全局通知、owner 和命名通道 |
+| [1.4.0 快速开始](../README.md#5-分钟上手) | 安装、全局通知、owner 和命名通道 |
 | [Android](../library-android/README.md) | 生命周期、挂起回调、显式实例、owner 配置 |
 | [Core](../flowbus-core/README.md) | Kotlin/JVM、多实例、scope、sticky、诊断 |
 | [兼容性](compatibility.md) | 工具链、旧消费者、设备验证及承诺边界 |

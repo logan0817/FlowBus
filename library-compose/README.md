@@ -2,7 +2,9 @@
 
 # FlowBus Compose
 
-`flowbus-compose` 是可选的 Jetpack Compose 适配坐标，通过 `FlowBusEffect` 在明确 owner 的活跃生命周期内收集事件。它依赖 core、Compose runtime 和 Lifecycle，不包含 Material、Compose UI 或 Navigation；现有 `flowbus-core` 与 `flowbus` 不会传递依赖它。
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+
+`flowbus-compose` 是可选的 Jetpack Compose 适配坐标，通过 `FlowBusEffect` 在明确 owner 的活跃生命周期内收集事件。正式 1.4.0 依赖 core、Compose runtime 和 Lifecycle。开发版为默认 owner 增加 Compose UI 运行时依赖，仍不包含 Material 和 Navigation；现有 `flowbus-core` 与 `flowbus` 不会传递依赖它。
 
 ## 安装
 

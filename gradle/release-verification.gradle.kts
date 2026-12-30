@@ -66,6 +66,168 @@ val consumerAndroidCompileSdk = providers.gradleProperty("flowbus.consumer.compi
     .map { it.toInt().also { sdk -> require(sdk > 0) { "Consumer compileSdk must be positive." } } }
     .orElse(libsCatalog.version("compile_sdk_version").toInt()).get()
 
+// Maven 与 Gradle 读取不同的元数据。按同一份依赖契约校验全部直接依赖，保留重复项。
+data class DirectDependency(val group: String, val artifact: String, val version: String) {
+    override fun toString() = "$group:$artifact:$version"
+}
+
+fun checkDependencies(source: String, actual: List<DirectDependency>, expected: List<DirectDependency>) {
+    check(actual.size == expected.size && actual.toSet() == expected.toSet()) {
+        "$source expected dependencies $expected, found $actual"
+    }
+}
+
+fun org.w3c.dom.Node.children(name: String) = (0 until childNodes.length)
+    .map { childNodes.item(it) }.filter { it.nodeName == name }
+
+// 与当前 checkout 比较，避免源码包与 .module 一起过期时仍通过摘要检查。
+fun verifySources(archive: File, module: String) {
+    val main = rootProject.file("$module/src/main")
+    val expected = mutableMapOf<String, File>()
+    for (root in listOf(main.resolve("java"), main.resolve("kotlin"))) {
+        root.walkTopDown().filter { it.isFile && it.extension in setOf("kt", "java") }.forEach { file ->
+            val name = file.relativeTo(root).invariantSeparatorsPath
+            check(expected.put(name, file) == null) { "Duplicate source path $name in $module" }
+        }
+    }
+    check(expected.isNotEmpty()) { "No main sources for $module" }
+    ZipFile(archive).use { zip ->
+        val seen = mutableSetOf<String>()
+        for (entry in zip.entries()) {
+            val name = entry.name
+            if (!name.endsWith(".kt") && !name.endsWith(".java")) continue
+            check(seen.add(name)) { "${archive.name} has duplicate source $name" }
+            // Android 插件生成的 BuildConfig 不属于手写源码，复用候选时也无需先构建 Android 模块。
+            if (module == "library-android" && name == "com/logan/flowbus/BuildConfig.java") continue
+            val file = expected.remove(name) ?: error("${archive.name} has unexpected source $name")
+            check(zip.getInputStream(entry).use { it.readBytes() }.contentEquals(file.readBytes())) {
+                "${archive.name} differs from source $name"
+            }
+        }
+    }
+    check(expected.isEmpty()) { "${archive.name} missing sources ${expected.keys.sorted()}" }
+}
+
+fun verifyMetadata(
+    pom: File,
+    module: File,
+    binary: File,
+    artifactId: String,
+    api: List<DirectDependency>,
+    runtimeOnly: List<DirectDependency> = emptyList()
+) {
+    val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(pom).documentElement
+    fun org.w3c.dom.Node.field(path: String): String {
+        var node = this
+        for (name in path.split('/')) {
+            node = node.children(name).singleOrNull()
+                ?: error("${pom.name} requires exactly one $name in $path")
+        }
+        return node.textContent.trim().also { check(it.isNotBlank()) { "${pom.name} has empty $path" } }
+    }
+    fun requireField(path: String, expected: String) {
+        check(root.field(path) == expected) { "${pom.name} has unexpected $path" }
+    }
+    requireField("modelVersion", "4.0.0")
+    requireField("groupId", artifactGroup)
+    requireField("artifactId", artifactId)
+    requireField("version", artifactVersion)
+    root.field("name")
+    root.field("description")
+    // 未声明 packaging 的 Maven 项目默认按 jar 解析。
+    if (binary.extension != "jar" || root.children("packaging").isNotEmpty()) {
+        requireField("packaging", binary.extension)
+    }
+    mapOf(
+        "url" to "POM_URL",
+        "scm/url" to "POM_SCM_URL",
+        "scm/connection" to "POM_SCM_CONNECTION",
+        "scm/developerConnection" to "POM_SCM_DEV_CONNECTION",
+        "issueManagement/url" to "POM_ISSUE_URL",
+        "issueManagement/system" to "POM_ISSUE_SYSTEM",
+        "licenses/license/name" to "POM_LICENSE_NAME",
+        "licenses/license/url" to "POM_LICENSE_URL",
+        "licenses/license/distribution" to "POM_LICENSE_DIST",
+        "developers/developer/id" to "POM_DEVELOPER_ID",
+        "developers/developer/name" to "POM_DEVELOPER_NAME",
+        "developers/developer/email" to "POM_DEVELOPER_EMAIL"
+    ).forEach { (path, property) -> requireField(path, providers.gradleProperty(property).get()) }
+    val dependencies = root.children("dependencies").singleOrNull()
+        ?: error("${pom.name} requires one dependencies section")
+    val pomDeps = dependencies.children("dependency").map { node ->
+        check(node.children("optional").isEmpty() || node.field("optional") == "false") {
+            "${pom.name} has unexpected optional dependency ${node.field("artifactId")}"
+        }
+        val scope = node.field("scope")
+        check(scope == "compile" || scope == "runtime") { "${pom.name} has unexpected scope $scope" }
+        scope to DirectDependency(node.field("groupId"), node.field("artifactId"), node.field("version"))
+    }
+    // Kotlin Multiplatform 的 JVM POM 指向平台坐标，Gradle 元数据指向根坐标。
+    val pomApi = api.map { dependency ->
+        if (dependency.group == "org.jetbrains.kotlinx" && dependency.artifact == "kotlinx-coroutines-core") {
+            dependency.copy(artifact = "kotlinx-coroutines-core-jvm")
+        } else dependency
+    }
+    checkDependencies("${pom.name} compile", pomDeps.filter { it.first == "compile" }.map { it.second }, pomApi)
+    checkDependencies("${pom.name} runtime", pomDeps.filter { it.first == "runtime" }.map { it.second }, runtimeOnly)
+
+    val metadata = JsonSlurper().parse(module) as Map<*, *>
+    val component = metadata["component"] as Map<*, *>
+    check(component["group"] == artifactGroup && component["module"] == artifactId &&
+        component["version"] == artifactVersion) { "${module.name} has incorrect coordinates" }
+    val variants = (metadata["variants"] as List<*>).map { it as Map<*, *> }
+    val seen = mutableSetOf<String>()
+    for (variant in variants) {
+        val attributes = variant["attributes"] as Map<*, *>
+        val library = attributes["org.gradle.category"] == "library"
+        val role = if (library) {
+            check(attributes["org.gradle.libraryelements"] == binary.extension) {
+                "${module.name} has incorrect library elements"
+            }
+            if (binary.extension == "jar") {
+                check(attributes["org.gradle.jvm.version"] == 8) { "${module.name} must target Java 8" }
+            }
+            val usage = attributes["org.gradle.usage"] as String
+            check(usage == "java-api" || usage == "java-runtime") { "${module.name} has unexpected usage $usage" }
+            usage
+        } else {
+            val type = attributes["org.gradle.docstype"]
+            check(attributes["org.gradle.category"] == "documentation" &&
+                attributes["org.gradle.usage"] == "java-runtime" && (type == "sources" || type == "javadoc")) {
+                "${module.name} has unexpected documentation attributes $attributes"
+            }
+            type as String
+        }
+        check(seen.add(role)) { "${module.name} has duplicate $role" }
+        val expected = when (role) {
+            "java-api" -> api
+            "java-runtime" -> api + runtimeOnly
+            "sources", "javadoc" -> emptyList()
+            else -> error("${module.name} has unexpected variant $role")
+        }
+        val declared = (variant["dependencies"] as? List<*>).orEmpty().map { value ->
+            val dep = value as Map<*, *>
+            val version = dep["version"] as Map<*, *>
+            DirectDependency(dep["group"] as String, dep["module"] as String, version["requires"] as String)
+        }
+        checkDependencies("${module.name} $role", declared, expected)
+        val entry = (variant["files"] as List<*>).single() as Map<*, *>
+        val file = if (library) binary else binary.resolveSibling("${binary.nameWithoutExtension}-$role.jar")
+        check(entry["name"] == file.name && entry["url"] == file.name) {
+            "${module.name} $role must reference ${file.name}"
+        }
+        val hash = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+            .joinToString("") { "%02x".format(it) }
+        check(hash == entry["sha256"] && file.length() == (entry["size"] as Number).toLong()) {
+            "${module.name} size or SHA-256 differs for ${file.name}"
+        }
+    }
+    // Core 的 Dokka 包作为 Maven 附件发布，当前插件未为它生成独立 Gradle 变体。
+    val required = setOf("java-api", "java-runtime", "sources") +
+        if (binary.extension == "aar") setOf("javadoc") else emptySet()
+    check(seen.containsAll(required)) { "${module.name} missing variants ${required - seen}" }
+}
+
 tasks.register("verifyMavenLocalArtifacts") {
     group = "verification"
     description = "Verify core, Android and optional Compose Maven artifacts and metadata."
@@ -104,104 +266,6 @@ tasks.register("verifyMavenLocalArtifacts") {
             }
         }
 
-        fun requirePomValue(pom: File, value: String, description: String) {
-            check(pom.readText().contains(value)) {
-                "${pom.name} is missing $description: $value"
-            }
-        }
-
-        fun requirePomDependency(
-            pom: File,
-            groupId: String,
-            artifactIds: Set<String>,
-            scope: String,
-            version: String? = null
-        ) {
-            val document = DocumentBuilderFactory.newInstance()
-                .newDocumentBuilder()
-                .parse(pom)
-            val dependencies = document.getElementsByTagName("dependency")
-            val found = (0 until dependencies.length).any { index ->
-                val dependency = dependencies.item(index)
-                fun tagValue(tagName: String): String? {
-                    val values = dependency.childNodes
-                    return (0 until values.length)
-                        .map { values.item(it) }
-                        .firstOrNull { it.nodeName == tagName }
-                        ?.textContent
-                }
-
-                tagValue("groupId") == groupId &&
-                    artifactIds.contains(tagValue("artifactId")) &&
-                    tagValue("scope") == scope &&
-                    (version == null || tagValue("version") == version)
-            }
-            check(found) {
-                "${pom.name} is missing $scope dependency $groupId:${artifactIds.joinToString("|")}" +
-                    (version?.let { ":$it" } ?: "")
-            }
-        }
-
-        fun requirePomDependency(
-            pom: File,
-            groupId: String,
-            artifactId: String,
-            scope: String,
-            version: String? = null
-        ) {
-            requirePomDependency(
-                pom = pom,
-                groupId = groupId,
-                artifactIds = setOf(artifactId),
-                scope = scope,
-                version = version
-            )
-        }
-
-        fun requireModuleDependency(
-            module: File,
-            group: String,
-            moduleNames: Set<String>,
-            version: String? = null
-        ) {
-            @Suppress("UNCHECKED_CAST")
-            val metadata = JsonSlurper().parse(module) as Map<String, Any?>
-            @Suppress("UNCHECKED_CAST")
-            val variants = metadata["variants"] as? List<Map<String, Any?>> ?: emptyList()
-            val apiVariants = variants.filter { variant ->
-                (variant["name"] as? String)?.contains("api", ignoreCase = true) == true
-            }
-            val found = apiVariants.any { variant ->
-                @Suppress("UNCHECKED_CAST")
-                val dependencies = variant["dependencies"] as? List<Map<String, Any?>> ?: emptyList()
-                dependencies.any { dependency ->
-                    val versionInfo = dependency["version"] as? Map<*, *>
-                    dependency["group"] == group &&
-                        moduleNames.contains(dependency["module"]) &&
-                        (version == null || versionInfo?.get("requires") == version)
-                }
-            }
-            check(found) {
-                "${module.name} is missing public module metadata dependency " +
-                    "$group:${moduleNames.joinToString("|")}" +
-                    (version?.let { ":$it" } ?: "")
-            }
-        }
-
-        fun requireModuleDependency(
-            module: File,
-            group: String,
-            moduleName: String,
-            version: String? = null
-        ) {
-            requireModuleDependency(
-                module = module,
-                group = group,
-                moduleNames = setOf(moduleName),
-                version = version
-            )
-        }
-
         requireFile(coreJar, "flowbus-core jar")
         requireFile(corePom, "flowbus-core pom")
         requireFile(coreModule, "flowbus-core Gradle module metadata")
@@ -215,111 +279,38 @@ tasks.register("verifyMavenLocalArtifacts") {
         listOf(composeAar, composePom, composeModule, composeSourcesJar, composeJavadocJar).forEach {
             requireFile(it, "flowbus-compose artifact")
         }
-        requireZipEntry(composeSourcesJar, "flowbus-compose sources jar") {
-            it.startsWith("com/logan/flowbus/compose/") && it.endsWith(".kt")
-        }
+        verifySources(composeSourcesJar, "library-compose")
         requireZipEntry(composeJavadocJar, "flowbus-compose javadoc jar") {
             it.endsWith("index.html") || it.endsWith("package-list") || it.endsWith("element-list")
         }
-        requireZipEntry(coreSourcesJar, "flowbus-core sources jar") {
-            it.startsWith("com/logan/flowbus/core/") && it.endsWith(".kt")
-        }
+        verifySources(coreSourcesJar, "flowbus-core")
         requireZipEntry(coreJavadocJar, "flowbus-core javadoc jar") {
             it.endsWith("index.html") || it.endsWith("package-list") || it.endsWith("element-list")
         }
-        requireZipEntry(androidSourcesJar, "flowbus sources jar") {
-            it.startsWith("com/logan/flowbus/") && it.endsWith(".kt")
-        }
+        verifySources(androidSourcesJar, "library-android")
         requireZipEntry(androidJavadocJar, "flowbus javadoc jar") {
             it.endsWith("index.html") || it.endsWith("package-list") || it.endsWith("element-list")
         }
 
-        listOf(corePom to "flowbus-core", androidPom to "flowbus", composePom to "flowbus-compose").forEach { (pom, artifactId) ->
-            requirePomValue(pom, "<groupId>$artifactGroup</groupId>", "groupId")
-            requirePomValue(pom, "<artifactId>$artifactId</artifactId>", "artifactId")
-            requirePomValue(pom, "<version>$artifactVersion</version>", "version")
-            requirePomValue(pom, "<scm>", "SCM metadata")
-            requirePomValue(pom, "<issueManagement>", "issue metadata")
-            requirePomValue(pom, providers.gradleProperty("POM_LICENSE_NAME").get(), "license name")
-            requirePomValue(pom, providers.gradleProperty("POM_LICENSE_URL").get(), "license URL")
-            requirePomValue(pom, providers.gradleProperty("POM_DEVELOPER_ID").get(), "developer ID")
-            requirePomValue(pom, providers.gradleProperty("POM_DEVELOPER_NAME").get(), "developer name")
-            requirePomValue(pom, providers.gradleProperty("POM_DEVELOPER_EMAIL").get(), "developer email")
-            requirePomValue(pom, providers.gradleProperty("POM_URL").get(), "project URL")
-        }
-
-        requirePomDependency(
-            pom = corePom,
-            groupId = "org.jetbrains.kotlinx",
-            artifactIds = setOf("kotlinx-coroutines-core", "kotlinx-coroutines-core-jvm"),
-            scope = "compile",
-            version = libsCatalog.version("kotlinx_coroutines")
+        val stdlib = DirectDependency("org.jetbrains.kotlin", "kotlin-stdlib", libsCatalog.version("kotlin"))
+        val core = DirectDependency(artifactGroup, "flowbus-core", artifactVersion)
+        val lifecycle = libsCatalog.version("lifecycle_version")
+        val runtime = DirectDependency("androidx.lifecycle", "lifecycle-runtime-ktx", lifecycle)
+        val compose = libsCatalog.version("compose_runtime")
+        verifyMetadata(
+            pom = corePom, module = coreModule, binary = coreJar, artifactId = "flowbus-core",
+            api = listOf(stdlib, DirectDependency("org.jetbrains.kotlinx", "kotlinx-coroutines-core",
+                libsCatalog.version("kotlinx_coroutines")))
         )
-        requireModuleDependency(
-            module = coreModule,
-            group = "org.jetbrains.kotlinx",
-            moduleNames = setOf("kotlinx-coroutines-core", "kotlinx-coroutines-core-jvm"),
-            version = libsCatalog.version("kotlinx_coroutines")
+        verifyMetadata(
+            pom = androidPom, module = androidModule, binary = androidAar, artifactId = "flowbus",
+            api = listOf(stdlib, core, runtime, DirectDependency("androidx.lifecycle", "lifecycle-viewmodel-ktx", lifecycle))
         )
-        requirePomDependency(
-            pom = androidPom,
-            groupId = artifactGroup,
-            artifactId = "flowbus-core",
-            scope = "compile",
-            version = artifactVersion
+        verifyMetadata(
+            pom = composePom, module = composeModule, binary = composeAar, artifactId = "flowbus-compose",
+            api = listOf(stdlib, core, runtime, DirectDependency("androidx.compose.runtime", "runtime", compose)),
+            runtimeOnly = listOf(DirectDependency("androidx.compose.ui", "ui", compose))
         )
-        requirePomDependency(
-            pom = androidPom,
-            groupId = "androidx.lifecycle",
-            artifactId = "lifecycle-runtime-ktx",
-            scope = "compile",
-            version = libsCatalog.version("lifecycle_version")
-        )
-        requirePomDependency(
-            pom = androidPom,
-            groupId = "androidx.lifecycle",
-            artifactId = "lifecycle-viewmodel-ktx",
-            scope = "compile",
-            version = libsCatalog.version("lifecycle_version")
-        )
-        requireModuleDependency(
-            module = androidModule,
-            group = artifactGroup,
-            moduleName = "flowbus-core",
-            version = artifactVersion
-        )
-        requireModuleDependency(
-            module = androidModule,
-            group = "androidx.lifecycle",
-            moduleName = "lifecycle-runtime-ktx",
-            version = libsCatalog.version("lifecycle_version")
-        )
-        requireModuleDependency(
-            module = androidModule,
-            group = "androidx.lifecycle",
-            moduleName = "lifecycle-viewmodel-ktx",
-            version = libsCatalog.version("lifecycle_version")
-        )
-
-        listOf(
-            Triple(artifactGroup, "flowbus-core", artifactVersion),
-            Triple("androidx.lifecycle", "lifecycle-runtime-ktx", libsCatalog.version("lifecycle_version")),
-            Triple("androidx.compose.runtime", "runtime", "1.5.4")
-        ).forEach { (group, module, version) ->
-            requirePomDependency(composePom, group, module, "compile", version)
-            requireModuleDependency(composeModule, group, module, version)
-        }
-        check(!androidPom.readText().contains("<groupId>androidx.compose")) {
-            "The base Android coordinate must not depend on Compose."
-        }
-        listOf(corePom to coreModule, androidPom to androidModule, composePom to composeModule).forEach { (pom, module) ->
-            requirePomDependency(
-                pom, "org.jetbrains.kotlin", "kotlin-stdlib", "compile", libsCatalog.version("kotlin")
-            )
-            requireModuleDependency(
-                module, "org.jetbrains.kotlin", "kotlin-stdlib", libsCatalog.version("kotlin")
-            )
-        }
 
         // 真实产物门禁同时检查字节码和样例隔离，避免只验证源码构建目标。
         ZipFile(coreJar).use { jar ->
@@ -455,13 +446,7 @@ val prepareMavenLocalCoreConsumer = tasks.register("prepareMavenLocalCoreConsume
             """
             package com.logan.flowbus.coreconsumer
 
-            import com.logan.flowbus.core.DefaultFlowBus
-            import com.logan.flowbus.core.FlowBus
-            import com.logan.flowbus.core.eventChannel
-            import com.logan.flowbus.core.flow
-            import com.logan.flowbus.core.flowOn
-            import com.logan.flowbus.core.post
-            import com.logan.flowbus.core.send
+            import com.logan.flowbus.core.*
             import kotlinx.coroutines.flow.Flow
 
             data class CoreConsumerEvent(val value: String)
@@ -469,6 +454,10 @@ val prepareMavenLocalCoreConsumer = tasks.register("prepareMavenLocalCoreConsume
             class CoreConsumer {
                 private val bus = FlowBus()
                 private val channel = eventChannel<CoreConsumerEvent>("consumer.core")
+
+                // 与旧扩展函数共用星号导入。显式导入的调用另见 CoreRuntimeConsumer。
+                val notifyRefresh: () -> PublishResult = bus[signal("consumer.refresh")]::tryPublish
+                val publish: (CoreConsumerEvent) -> PublishResult = bus[event<CoreConsumerEvent>("consumer.core")]::tryPublish
 
                 fun sendGlobal(): Boolean {
                     return CoreConsumerEvent("global").send()
@@ -819,6 +808,7 @@ val prepareMavenLocalBinaryCoreConsumer = tasks.register("prepareMavenLocalBinar
     inputs.dir(templateDir.resolve("src-1.1.0"))
     inputs.dir(templateDir.resolve("src-1.2.0"))
     inputs.dir(templateDir.resolve("src-1.3.0"))
+    inputs.dir(templateDir.resolve("src-1.4.0"))
     inputs.file(binaryConsumerBaselinesFile)
     inputs.property("baselineVersion", binaryConsumerBaselineVersion)
     inputs.file(templateDir.resolve("build.gradle.kts.template"))
@@ -842,15 +832,18 @@ val prepareMavenLocalBinaryCoreConsumer = tasks.register("prepareMavenLocalBinar
             """.trimIndent()
         )
         templateDir.resolve("src").copyRecursively(root.resolve("src"), overwrite = true)
-        if (binaryConsumerBaselineVersion in setOf("1.1.0", "1.2.0", "1.3.0", "1.3.1")) {
+        if (binaryConsumerBaselineVersion in setOf("1.1.0", "1.2.0", "1.3.0", "1.3.1", "1.4.0")) {
             templateDir.resolve("src-1.1.0").copyRecursively(root.resolve("src"), overwrite = true)
         }
-        if (binaryConsumerBaselineVersion in setOf("1.2.0", "1.3.0", "1.3.1")) {
+        if (binaryConsumerBaselineVersion in setOf("1.2.0", "1.3.0", "1.3.1", "1.4.0")) {
             templateDir.resolve("src-1.2.0").copyRecursively(root.resolve("src"), overwrite = true)
         }
         // 1.3.1 没有新增公开 API，复用调用源码；编译输入与报告仍按所选原版独立。
-        if (binaryConsumerBaselineVersion in setOf("1.3.0", "1.3.1")) {
+        if (binaryConsumerBaselineVersion in setOf("1.3.0", "1.3.1", "1.4.0")) {
             templateDir.resolve("src-1.3.0").copyRecursively(root.resolve("src"), overwrite = true)
+        }
+        if (binaryConsumerBaselineVersion == "1.4.0") {
+            templateDir.resolve("src-1.4.0").copyRecursively(root.resolve("src"), overwrite = true)
         }
         val consumerSource = root.resolve("src/main/kotlin/com/logan/flowbus/binaryconsumer/BinaryCoreConsumer.kt")
         consumerSource.writeText(consumerSource.readText().replace(
@@ -858,6 +851,7 @@ val prepareMavenLocalBinaryCoreConsumer = tasks.register("prepareMavenLocalBinar
             when (binaryConsumerBaselineVersion) {
                 "1.1.0" -> "BinaryCoreConsumer110.verify()"
                 "1.2.0" -> "BinaryCoreConsumer110.verify(); BinaryCoreConsumer120.verify()"
+                "1.4.0" -> "BinaryCoreConsumer110.verify(); BinaryCoreConsumer120.verify(); BinaryCoreConsumer130.verify(); BinaryCoreConsumer140.verify()"
                 "1.3.0", "1.3.1" -> "BinaryCoreConsumer110.verify(); BinaryCoreConsumer120.verify(); BinaryCoreConsumer130.verify()"
                 else -> ""
             }

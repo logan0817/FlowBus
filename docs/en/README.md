@@ -4,13 +4,13 @@
 
 The latest stable version is **1.4.0**, published to Maven Central on 2026-11-16, with core, Android and optional Compose coordinates. Public artifact, signature and independent consumer acceptance is recorded in the [release notes](release-notes-1.4.0.md).
 
-The **1.4.0 source candidate is unpublished**. Its optional event diagnostics are described in the [core contract](../../flowbus-core/README_EN.md#event-diagnostics-140) and [Android integration](../../library-android/README_EN.md#event-diagnostics-140). Stable `1.3.1` coordinates do not include those APIs; use the isolated [candidate workflow](../../CONTRIBUTING.md#candidate-builds) for local verification.
+[2.0 quick start](quick-start-2.0.md) · [2.0 development API and migration](migration-2.0.md) · [Draft 2.0 release notes](release-notes-2.0.0.md) · [Implementation status (Chinese)](../implementation-plan-2.0.0.md)
 
 ## User guides
 
 | Guide | Content |
 | --- | --- |
-| [Quick start](../../README_EN.md#5-minute-quick-start) | Installation, global events, owners, and named channels |
+| [1.4.0 quick start](../../README_EN.md#5-minute-quick-start) | Installation, global events, owners, and named channels |
 | [Android](../../library-android/README_EN.md) | Lifecycle, suspend callbacks, explicit instances, owner configuration |
 | [Core](../../flowbus-core/README_EN.md) | Kotlin/JVM, instances, scopes, sticky, and diagnostics |
 | [Compatibility](compatibility.md) | Toolchains, legacy consumers, device checks, and limits |

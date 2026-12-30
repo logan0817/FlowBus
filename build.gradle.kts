@@ -38,6 +38,7 @@ subprojects {
             include("library-compose/build.gradle.kts", "library-compose/README*.md")
             include("app/build.gradle.kts", "app/proguard*.pro", "app/src/**")
             include("compatibility/android-consumer/app/src/**", "compatibility/run-api21.sh", "compatibility/run-api35.sh")
+            include("compatibility/with-instrumentation-animations.sh")
         }).withPropertyName("repositoryGuardrailFiles")
     }
 }

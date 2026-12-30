@@ -2,6 +2,10 @@
 
 # FlowBus
 
+**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](docs/en/quick-start-2.0.md) or [Migrate from 1.x](docs/en/migration-2.0.md).
+
+Development sources add non-consuming sticky reads; see [core](flowbus-core/README_EN.md#sticky-peek) / [Android](library-android/README_EN.md#sticky-peek). This feature is unreleased; installation coordinates below still refer to published 1.4.0.
+
 FlowBus is a Flow-first event framework built on Kotlin Coroutines / Flow. It is designed for event broadcast, named channels, scoped events, and sticky latest-value replay in Android and Kotlin projects.
 
 It solves the “one place sends a notification, multiple places may react” problem. It is not a state-management framework, a replacement for direct function calls, a request-response mechanism, or a reliable queue.
@@ -221,14 +225,19 @@ Contributors can start with `./gradlew :flowbus-core:test :library-android:testD
 
 ## Sample app
 
-<img src="GIF.gif" width="350" />
+Run the [app module](./app) in Android Studio to try the local 2.0 development build. Tap **Send** on the home screen. The count updates when the receiver runs. At a window width of 720dp or more, the [two-pane home screen](docs/demo/wide-en.png) puts the signal and tools on the left and examples on the right. Each pane scrolls independently.
 
-The sample source lives in the [`app`](./app) module and can be run directly or built locally from the current debug configuration. Generated APK artifacts are not committed to the repository, so a debug package cannot be mistaken for a formal distribution build. A good reading order is:
+<img src="docs/demo/home-en.png" alt="Sample app showing the live signal and examples" width="300" />
 
-1. `MainActivity`: global events, owner-scoped events, and the non-UI case entry.
-2. `ScopeCaseActivity`: Activity-scoped events, `eventChannel`, and shared receiving inside the same Activity owner scope from both Activity and Fragment.
-3. `StickyCaseActivity`: sticky latest-state replay inside the same owner.
-4. `LoginActivity`: owner-local bus sample; the form password is validated locally and is not put into event payloads.
+- Compare the profile and inbox callbacks in **Global events**, then try refreshing the host and fragment separately in **Page scope**.
+- Send to both rooms in **Independent sessions**. Leave room A and reopen it. Only A resets.
+- In **Replay & expiry**, save the toolbar state and send a timed event. Recreate the page within ten seconds. Watch the timed entry expire independently of the saved state.
+- **Background work** waits for the command and result subscriptions. It completes when both components respond. **Event inspector** lets you reproduce and filter delivery issues.
+- Send one signal in the integration guide, compare three live counters and copy the Kotlin, Java or Compose snippet. See the [migration guide](docs/en/migration-2.0.md) for dependencies and lifecycle details.
+
+Use fictional data for the local sign-in simulation. The password stays out of event payloads.
+
+The sample explicitly includes Compose UI and `library-compose` to run the guide. Core and Android library consumers can still omit Compose.
 
 ## License
 

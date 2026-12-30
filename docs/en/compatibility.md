@@ -4,6 +4,10 @@
 
 Published 1.4.0 provides Kotlin/JVM core, Android adaptation and optional Compose coordinates. Android and Compose depend transitively on the same core version. No Kotlin Multiplatform, IPC or Navigation artifact is provided.
 
+## 2.0.0 development build
+
+Use the same version for all selected modules. Core still targets JVM 8 and Android requires API 21 or later. Only the optional Compose artifact adds Compose UI at runtime for the default LifecycleOwner. Normal flows are wrapped for read-only access. Replace MutableSharedFlow casts with inspect or subscription readiness callbacks. The legacy Android global remains separate from the Core default. See the [migration guide](migration-2.0.md) and [implementation record](../implementation-plan-2.0.0.md). The release evidence below covers earlier versions only.
+
 ## 1.4.0 formal publication acceptance
 
 Version **1.4.0** is public on Maven Central. Fixed production main CI 43786039022 attempt 1 passed nine jobs: 327 JVM tests, three-module API/lint, Java 8, four Kotlin versions, release R8, five unchanged core bytecode baselines and 12 supported-public-symbol reports. API21/35 Android/effect/policy 8/12/11 stages include current logs, run IDs and same-package UI; API21 additionally covers Navigation seven/NavHost eight stages, and API35 sample instrumentation includes 22 tests. Public files, signatures, independent consumers and actual device coverage are recorded in the [release notes](release-notes-1.4.0.md).

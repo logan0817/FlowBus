@@ -309,7 +309,13 @@ class FlowBusDiagnosticsTest {
         for (suspending in listOf(false, true)) {
             val bus = FlowBus()
             val key = eventKey<String>("diagnostics.raw.type")
-            val raw = bus.flow(key) as MutableSharedFlow<Any>
+            // 有意绕过发布路径注入错误值，公开流已无法直接写入。
+            bus.flow(key)
+            val store = bus.eventStore()
+            val field = store.javaClass.getDeclaredField("normalEventFlows").apply { isAccessible = true }
+            val normal = checkNotNull((field.get(store) as Map<*, *>)[key.name])
+            val raw = normal.javaClass.getDeclaredField("backing").apply { isAccessible = true }
+                .get(normal) as MutableSharedFlow<Any>
             val records = mutableListOf<FlowBusDiagnosticEvent>()
             val registration = bus.observeDiagnostics { records += it }
             val errors = mutableListOf<FlowBusErrorContext>()
@@ -423,6 +429,42 @@ class FlowBusDiagnosticsTest {
     }
 
     @Test
+    fun cancelledByStartObserverSkipsReadinessAndReplay() = runTest {
+        for (sticky in listOf(false, true)) {
+            val bus = FlowBus()
+            val spec = if (sticky) replayEvent<Int>("cancel") else event<Int>("cancel")
+            val source = bus[spec]
+            if (sticky) source.tryPublish(1)
+            var ready = false
+            val received = mutableListOf<Int>()
+            val events = mutableListOf<FlowBusDiagnosticEvent>()
+            val job = launch(start = CoroutineStart.LAZY) {
+                source.collect(onSubscribed = { ready = true }) { received += it }
+            }
+            val registration = bus.observeDiagnostics {
+                events += it
+                if (it is FlowBusDiagnosticEvent.SubscriptionStarted) job.cancel()
+            }
+            try {
+                job.start()
+                job.join()
+                assertTrue(job.isCancelled)
+                assertFalse("Ready after cancellation (sticky=$sticky)", ready)
+                assertTrue(received.isEmpty())
+                assertEquals(2, events.size)
+                val start = events.first() as FlowBusDiagnosticEvent.SubscriptionStarted
+                val end = events.last() as FlowBusDiagnosticEvent.SubscriptionEnded
+                assertEquals(start.subscriptionId, end.subscriptionId)
+                assertEquals(FlowBusDiagnosticEndReason.Cancelled, end.reason)
+                assertEquals(0, bus.inspect().root.events.single().subscriptionCount)
+            } finally {
+                job.cancelAndJoin()
+                registration.close()
+            }
+        }
+    }
+
+    @Test
     fun `already cancelled collection does not announce a registered subscription`() = runTest {
         for (sticky in listOf(false, true)) {
             val bus = FlowBus()
@@ -443,6 +485,56 @@ class FlowBusDiagnosticsTest {
             } finally {
                 registration.close()
             }
+        }
+    }
+
+    @Test
+    fun `pending emit finishes on original stream and reports to observers present at completion`() = runTest {
+        val bus = FlowBus(FlowBusConfig(normalBufferCapacity = 1, overflowPolicy = BufferOverflow.SUSPEND))
+        val key = eventKey<Int>("diagnostics.emit.rebuild")
+        val stream = bus[event<Int>(key.name)]
+        val release = CompletableDeferred<Unit>()
+        val received = mutableListOf<Int>()
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+            stream.flow().collect {
+                received += it
+                release.await()
+            }
+        }
+        val original = checkNotNull(stream.diagnosticChannel())
+        stream.emit(0)
+        runCurrent()
+        stream.emit(1)
+        val pending = launch(start = CoroutineStart.UNDISPATCHED) { stream.emit(2) }
+        assertFalse(pending.isCompleted)
+        assertEquals(2L, bus.inspect().root.events.single().metrics.acceptedPostCount)
+        bus.removeEvent(key)
+        stream.emit(3)
+        assertNotEquals(original, stream.diagnosticChannel())
+
+        val published = mutableListOf<FlowBusDiagnosticEvent.Published>()
+        val counts = mutableListOf<Long>()
+        val registration = bus.observeDiagnostics {
+            if (it is FlowBusDiagnosticEvent.Published) {
+                published += it
+                counts += bus.inspect().root.events.single().metrics.acceptedPostCount
+            }
+        }
+        try {
+            release.complete(Unit)
+            pending.join()
+            runCurrent()
+            assertEquals(listOf(0, 1, 2), received)
+            val record = published.single()
+            assertEquals(original, record.channel)
+            assertEquals(FlowBusDiagnosticPublishMode.Emit, record.mode)
+            assertEquals(1, record.result.subscriptionCount)
+            assertEquals(FlowBusPostOutcome.Accepted, record.result.outcome)
+            assertEquals(listOf(4L), counts)
+            assertEquals(0L, bus.inspect().root.events.single().metrics.rejectedPostCount)
+        } finally {
+            registration.close()
+            collector.cancelAndJoin()
         }
     }
 

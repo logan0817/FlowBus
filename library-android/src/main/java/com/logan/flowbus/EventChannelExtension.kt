@@ -111,6 +111,12 @@ fun <T : Any> EventChannel<T>.consumeStickyLatest(): T? {
         .consumeStickyLatestEvent(eventName = name, valueType = valueType)
 }
 
+/** 只读取得 Android 全局来源的最近 sticky replay；首次调用可创建来源，不清空缓存。 */
+fun <T : Any> EventChannel<T>.peekStickyLatest(): T? {
+    return GlobalViewModelStore.get(FlowEventBus::class.java)
+        .peekStickyLatestEvent(eventName = name, valueType = valueType)
+}
+
 /**
  * 向指定 [owner] 对应的局部总线发送普通事件。
  */
@@ -241,4 +247,11 @@ fun <T : Any> EventChannel<T>.clearStickyFrom(owner: ViewModelStoreOwner) {
 fun <T : Any> EventChannel<T>.consumeStickyLatestFrom(owner: ViewModelStoreOwner): T? {
     return flowEventBusFor(owner)
         .consumeStickyLatestEvent(eventName = name, valueType = valueType)
+}
+
+/** 只读取得指定 owner 的最近 sticky replay；首次调用可创建来源，不清空缓存。 */
+@MainThread
+fun <T : Any> EventChannel<T>.peekStickyLatestFrom(owner: ViewModelStoreOwner): T? {
+    return flowEventBusFor(owner)
+        .peekStickyLatestEvent(eventName = name, valueType = valueType)
 }

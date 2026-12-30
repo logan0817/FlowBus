@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -31,13 +31,11 @@ class EventFlowExtensionTest {
 
     @Test
     fun `android api supports custom event names for global flows`() = runBlocking {
-        val firstFlow = eventFlow<Int>(eventName = "counter.a") as MutableSharedFlow<Int>
-        val secondFlow = eventFlow<Int>(eventName = "counter.b") as MutableSharedFlow<Int>
-        val first = async { firstFlow.first() }
-        val second = async { secondFlow.first() }
+        val firstFlow = eventFlow<Int>(eventName = "counter.a")
+        val secondFlow = eventFlow<Int>(eventName = "counter.b")
+        val first = async(start = CoroutineStart.UNDISPATCHED) { firstFlow.first() }
+        val second = async(start = CoroutineStart.UNDISPATCHED) { secondFlow.first() }
 
-        firstFlow.subscriptionCount.first { it > 0 }
-        secondFlow.subscriptionCount.first { it > 0 }
         postEvent(event = 1, eventName = "counter.a")
         postEvent(event = 2, eventName = "counter.b")
 
@@ -48,10 +46,9 @@ class EventFlowExtensionTest {
     @Test
     fun `scoped owner api reads and writes owner scoped events`() = runBlocking {
         val owner = TestOwner()
-        val flow = owner.scopedEventFlow<String>(eventName = "owner.named") as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = owner.scopedEventFlow<String>(eventName = "owner.named")
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         owner.postScopedEvent(event = "owner-value", eventName = "owner.named")
 
         assertEquals("owner-value", received.await())

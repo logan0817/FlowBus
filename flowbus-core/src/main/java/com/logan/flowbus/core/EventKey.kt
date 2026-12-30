@@ -7,12 +7,14 @@ import kotlin.reflect.KClass
  *
  * [name] 决定通道身份，[valueType] 用于在同名通道被不同类型复用时做保护。
  * 对外请通过 [eventKey] 工厂创建，以便保留类型信息。
- * 如果你是业务层调用方，通常优先用更语义化的 [EventChannel]；[EventKey] 更适合底层 API 或 Java 互操作。
+ * 新代码优先用 [EventSpec] 声明事件。已有 [EventChannel] 和 [EventKey] 可继续使用。
  */
 class EventKey<T : Any> internal constructor(
     val name: String,
-    val valueType: KClass<out Any>?
+    valueType: KClass<T>?
 ) {
+    val valueType: KClass<out Any>? = valueType
+
     init {
         require(name.isNotBlank()) { "EventKey name must not be blank." }
     }

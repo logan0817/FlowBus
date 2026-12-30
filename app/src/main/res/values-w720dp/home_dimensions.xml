@@ -1,0 +1,4 @@
+<resources>
+    <dimen name="home_brand_padding">12dp</dimen>
+    <dimen name="home_examples_spacing">0dp</dimen>
+</resources>

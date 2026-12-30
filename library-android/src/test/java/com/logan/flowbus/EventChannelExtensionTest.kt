@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -25,10 +25,9 @@ class EventChannelExtensionTest {
 
     @Test
     fun `event channel posts and flows on android global bus`() = runBlocking {
-        val flow = toastChannel.flow() as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = toastChannel.flow()
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         toastChannel.post("hello")
 
         assertEquals("hello", received.await())
@@ -37,10 +36,9 @@ class EventChannelExtensionTest {
     @Test
     fun `scoped owner channel api reads and writes owner scoped events`() = runBlocking {
         val owner = TestOwner()
-        val flow = owner.scopedEventFlow(ownerChannel) as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = owner.scopedEventFlow(ownerChannel)
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         owner.postScopedEvent(ownerChannel, "scoped")
 
         assertEquals("scoped", received.await())

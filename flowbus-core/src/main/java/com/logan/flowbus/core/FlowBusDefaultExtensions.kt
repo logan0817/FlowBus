@@ -147,6 +147,11 @@ inline fun <reified T : Any> FlowBus.consumeStickyLatest(eventName: String = def
     return consumeStickyLatest(eventKey<T>(name = eventName))
 }
 
+/** 只读取得 [FlowBus] 中最近的 sticky replay，不清空缓存或绑定通道。 */
+inline fun <reified T : Any> FlowBus.peekStickyLatest(eventName: String = defaultEventName<T>()): T? {
+    return peekStickyLatest(eventKey<T>(name = eventName))
+}
+
 /**
  * 在 [ScopedFlowBus] 上以默认事件名尝试发送普通事件。
  */
@@ -275,6 +280,11 @@ inline fun <reified T : Any> ScopedFlowBus.consumeStickyLatest(eventName: String
     return consumeStickyLatest(eventKey<T>(name = eventName))
 }
 
+/** 只读取得 [ScopedFlowBus] 中最近的 sticky replay，不清空缓存或绑定通道。 */
+inline fun <reified T : Any> ScopedFlowBus.peekStickyLatest(eventName: String = defaultEventName<T>()): T? {
+    return peekStickyLatest(eventKey<T>(name = eventName))
+}
+
 /**
  * 在 [FlowBusScope] 上以默认事件名尝试发送普通事件。
  */
@@ -401,4 +411,9 @@ inline fun <reified T : Any> FlowBusScope.removeSticky(eventName: String = defau
  */
 inline fun <reified T : Any> FlowBusScope.consumeStickyLatest(eventName: String = defaultEventName<T>()): T? {
     return consumeStickyLatest(eventKey<T>(name = eventName))
+}
+
+/** 只读取得 [FlowBusScope] 中最近的 sticky replay，不清空缓存或绑定通道。 */
+inline fun <reified T : Any> FlowBusScope.peekStickyLatest(eventName: String = defaultEventName<T>()): T? {
+    return peekStickyLatest(eventKey<T>(name = eventName))
 }

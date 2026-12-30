@@ -37,7 +37,7 @@ import kotlin.reflect.KClass
  * [FlowBusAndroid.configure]。
  */
 class FlowEventBus : ViewModel() {
-    private val bus = FlowBusAndroid.createFlowBus()
+    internal val bus = FlowBusAndroid.createFlowBus()
 
     /**
      * 观察当前来源的排障元数据，可在来源创建后安装；关闭句柄不取消业务订阅。
@@ -343,6 +343,11 @@ class FlowEventBus : ViewModel() {
      */
     fun <T : Any> consumeStickyLatestEvent(eventName: String, valueType: KClass<T>): T? {
         return bus.consumeStickyLatest(eventKey(name = eventName, valueType = valueType))
+    }
+
+    /** 只读取得最近的 sticky replay；无缓存返回 null，不清空缓存或创建通道。 */
+    fun <T : Any> peekStickyLatestEvent(eventName: String, valueType: KClass<T>): T? {
+        return bus.peekStickyLatest(eventKey(name = eventName, valueType = valueType))
     }
 
     private fun requireDelayMillis(delayMillis: Long) {

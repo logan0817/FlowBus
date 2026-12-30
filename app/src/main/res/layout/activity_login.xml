@@ -1,114 +1,75 @@
-<?xml version="1.0" encoding="utf-8"?>
-
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/demo_canvas"
     android:orientation="vertical">
 
-    <androidx.core.widget.NestedScrollView
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        style="@style/DemoToolbar" />
+
+    <ScrollView
+        android:id="@+id/scrollLogin"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fadeScrollbars="true">
+        android:layout_height="match_parent">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="18dp"
-            android:orientation="vertical">
+        <LinearLayout style="@style/DemoContent">
+            <TextView
+                style="@style/DemoText.Body"
+                android:text="@string/demo_login_hint" />
 
-            <androidx.appcompat.widget.AppCompatImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="48dp"
-                android:scaleType="centerCrop"
-                android:src="@mipmap/ic_launcher" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="48dp"
-                android:background="@drawable/edit_shape"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
+            <LinearLayout style="@style/DemoPanel">
+                <Button android:id="@+id/fillSample" style="@style/DemoAction.Secondary"
+                    android:layout_marginTop="0dp" android:text="@string/login_demo_fill" />
                 <androidx.appcompat.widget.AppCompatEditText
                     android:id="@+id/userName"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@null"
+                    style="@style/DemoField"
                     android:hint="@string/account"
-                    android:inputType="text"
-                    android:lines="1"
-                    android:maxLength="20"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:textColor="@color/black"
-                    android:textSize="15sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="30dp"
-                android:background="@drawable/edit_shape"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
+                    android:inputType="textNoSuggestions"
+                    android:imeOptions="actionNext" />
                 <androidx.appcompat.widget.AppCompatEditText
                     android:id="@+id/password"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:background="@null"
+                    android:saveEnabled="false"
+                    style="@style/DemoField"
                     android:hint="@string/password"
                     android:inputType="textPassword"
-                    android:lines="1"
-                    android:paddingLeft="12dp"
-                    android:paddingRight="12dp"
-                    android:textColor="@color/black"
-                    android:textSize="15sp" />
-
+                    android:imeOptions="actionDone" />
+                <Button android:id="@+id/loginSub"
+                    style="@style/DemoAction"
+                    android:text="@string/login" />
+                <Button android:id="@+id/registerSub"
+                    style="@style/DemoAction.Secondary"
+                    android:text="@string/register" />
+                <TextView android:id="@+id/tvLog"
+                    style="@style/DemoText.Result" />
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    style="?android:attr/progressBarStyle"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
             </LinearLayout>
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/loginSub"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="30dp"
-                android:layout_marginBottom="12dp"
-                android:backgroundTint="@color/autumn_wave"
-                android:gravity="center"
-                android:text="@string/login"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="16sp" />
-
-            <androidx.appcompat.widget.AppCompatButton
-                android:id="@+id/registerSub"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginBottom="12dp"
-                android:backgroundTint="@color/autumn_wave"
-                android:gravity="center"
-                android:text="@string/register"
-                android:textAllCaps="false"
-                android:textColor="@color/white"
-                android:textSize="16sp" />
-
-            <androidx.appcompat.widget.AppCompatTextView
-                android:id="@+id/tvLog"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
+            <LinearLayout style="@style/DemoPanel">
+                <TextView style="@style/DemoText.Label" android:text="@string/login_trace" />
+                <TextView style="@style/DemoText.Note" android:text="@string/login_trace_hint" />
+                <LinearLayout style="@style/SyncRow" android:layout_marginTop="8dp">
+                    <ImageView style="@style/DemoIcon" android:contentDescription="@null"
+                        android:background="@drawable/demo_soft" android:src="@drawable/ic_account" />
+                    <LinearLayout style="@style/DemoRowText">
+                        <TextView android:id="@+id/registrationStep" style="@style/DemoText.Label" />
+                        <TextView style="@style/DemoText.Note" android:text="@string/registered_key" />
+                    </LinearLayout>
+                </LinearLayout>
+                <LinearLayout style="@style/SyncRow">
+                    <ImageView style="@style/DemoIcon" android:contentDescription="@null"
+                        android:background="@drawable/demo_soft" android:src="@drawable/ic_broadcast" />
+                    <LinearLayout style="@style/DemoRowText">
+                        <TextView android:id="@+id/loginStep" style="@style/DemoText.Label" />
+                        <TextView style="@style/DemoText.Note" android:text="@string/signed_in_key" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-
-    <androidx.core.widget.ContentLoadingProgressBar
-        android:id="@+id/progressBar"
-        style="?android:attr/progressBarStyleLarge"
-        android:layout_width="150dp"
-        android:layout_height="150dp"
-        android:layout_centerInParent="true"
-        android:visibility="gone" />
-</RelativeLayout>
+    </ScrollView>
+</LinearLayout>

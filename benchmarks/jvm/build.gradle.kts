@@ -9,11 +9,13 @@ kotlin { jvmToolchain(17) }
 val candidateVersion = Properties().apply {
     rootDir.resolve("../../gradle.properties").inputStream().use { load(it) }
 }.getProperty("VERSION_NAME")
-val candidateJar = rootDir.resolve("../../build/candidate-maven/io/github/logan0817/flowbus-core/$candidateVersion/flowbus-core-$candidateVersion.jar")
+val candidateRepository = providers.gradleProperty("benchmark.repository").orNull?.let { file(it) }
+    ?: rootDir.resolve("../../build/candidate-maven")
+val candidateJar = candidateRepository.resolve("io/github/logan0817/flowbus-core/$candidateVersion/flowbus-core-$candidateVersion.jar")
 val target = providers.gradleProperty("benchmark.target").orElse("candidate").get()
 require(target in setOf("baseline", "candidate", "shared"))
-val baselineVersion = "1.3.1"
-val baselineSha256 = "c28674aac6e420fc31ee04c6baddccd9371c12087fe421ac686a9f86791d0df4"
+val baselineVersion = "1.4.0"
+val baselineSha256 = "503fa89c605755dd15adc8f530211ef62c1ca508708a80614c14a6a33e531bb0"
 val baseline by configurations.creating
 configurations.runtimeClasspath { exclude(group = "io.github.logan0817", module = "flowbus-core") }
 dependencies {

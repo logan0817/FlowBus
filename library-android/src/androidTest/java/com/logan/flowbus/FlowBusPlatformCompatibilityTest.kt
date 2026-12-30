@@ -40,6 +40,10 @@ class FlowBusPlatformCompatibilityTest {
         assertEquals(1, withTimeout(1_000) { normal.await() })
         bus.postSticky(key, 2)
         assertEquals(2, bus.stickyFlow(key).first())
+        // 通过诊断快照遍历注册表，覆盖低版本 Android 的 ConcurrentHashMap 键视图。
+        val snapshot = bus.inspect().root.events.single()
+        assertEquals(key.name, snapshot.eventName)
+        assertEquals(1, snapshot.stickyReplayCount)
         assertEquals(2, bus.consumeStickyLatest(key))
 
         val scope = bus.openScope("platform.scope")

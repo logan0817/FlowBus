@@ -1,0 +1,40 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/demo_hero"
+    android:gravity="center_vertical">
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.6"
+        android:orientation="vertical"
+        android:paddingStart="20dp"
+        android:paddingTop="20dp"
+        android:paddingEnd="0dp"
+        android:paddingBottom="20dp">
+        <TextView style="@style/DemoText.Title"
+            android:text="@string/live_title"
+            android:textColor="@color/demo_hero_ink" />
+        <TextView
+            android:id="@+id/tvSignalCount"
+            style="@style/DemoText.Note"
+            android:accessibilityLiveRegion="polite"
+            android:text="@string/live_wait"
+            android:textColor="@color/demo_code_ink" />
+        <Button
+            android:id="@+id/btnSignal"
+            style="@style/DemoAction.Hero"
+            android:layout_marginTop="18dp"
+            android:drawableEnd="@drawable/ic_send"
+            android:drawablePadding="8dp"
+            android:enabled="false"
+            android:text="@string/live_send" />
+    </LinearLayout>
+    <ImageView
+        android:id="@+id/routes"
+        android:layout_width="0dp"
+        android:layout_height="164dp"
+        android:layout_weight="1"
+        android:contentDescription="@null"
+        android:src="@drawable/demo_routes" />
+</LinearLayout>

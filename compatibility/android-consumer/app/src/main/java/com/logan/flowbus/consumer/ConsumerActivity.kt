@@ -12,6 +12,7 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.ViewModelProvider
 import com.logan.flowbus.FlowBusJava
+import com.logan.flowbus.eventBus
 import com.logan.flowbus.FlowEventBus
 import com.logan.flowbus.collectEvent
 import com.logan.flowbus.collectEventFromSuspending
@@ -114,13 +115,16 @@ class ConsumerActivity : Activity() {
             normal.cancelAndJoin()
         }
         check(bus.postSticky(key, 12))
+        check(bus.peekStickyLatest(key) == 12)
         check(bus.stickyFlow(key).first() == 12)
         check(bus.consumeStickyLatest(key) == 12)
+        check(bus.peekStickyLatest(key) == null)
         check(bus.consumeStickyLatest(key) == null)
 
         val source = bus.openScope("consumer.runtime.scope")
         try {
             check(source.postSticky(key, 13))
+            check(source.peekStickyLatest(key) == 13)
             check(source.stickyFlow(key).first() == 13)
             check(source.closeSuspending().closed)
             val reopened = bus.openScope(source.scopeName)
@@ -276,6 +280,7 @@ class ConsumerActivity : Activity() {
         val source = VerificationOwner()
         val other = VerificationOwner()
         listOf(receiver, source, other).forEach { it.registry.currentState = Lifecycle.State.CREATED }
+        StreamApiCalls.verify(receiver, source, source.eventBus)
         val channel = JavaApiCalls.channel("consumer.runtime.java")
         val diagnostics = mutableListOf<FlowBusDiagnosticEvent>()
         val diagnosticRegistrations = listOf(
@@ -371,6 +376,10 @@ class ConsumerActivity : Activity() {
             JavaApiCalls.post(null, channel, false, "global-offline")
             JavaApiCalls.post(source, channel, true, "owner-latest")
             JavaApiCalls.post(null, channel, true, "global-latest")
+            check(StickyApiCalls.peek(source, channel) == "owner-latest")
+            check(StickyApiCalls.peek(null, channel) == "global-latest")
+            checkCounts(source, normal = 0, sticky = 0)
+            checkCounts(null, normal = 0, sticky = 0)
             receiver.registry.currentState = Lifecycle.State.STARTED
             awaitSubscriptions()
             check(diagnostics.filterIsInstance<FlowBusDiagnosticEvent.SubscriptionStarted>().size == 10)

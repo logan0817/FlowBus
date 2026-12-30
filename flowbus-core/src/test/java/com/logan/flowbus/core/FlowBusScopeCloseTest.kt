@@ -1,9 +1,11 @@
 package com.logan.flowbus.core
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CompletionHandler
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.DisposableHandle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.async
@@ -11,7 +13,6 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -21,6 +22,7 @@ import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.ConcurrentHashMap
@@ -84,6 +86,28 @@ class FlowBusScopeCloseTest {
         }
     }
 
+    @Test
+    fun `binding registered across a rolled back close still follows its job`() = runBlocking {
+        withBlockedScope("closing.bind.rollback") { bus, scope, sender ->
+            val lifecycle = Job()
+            lateinit var waiter: Job
+            val registering = object : Job by lifecycle {
+                override fun invokeOnCompletion(handler: CompletionHandler): DisposableHandle {
+                    val handle = lifecycle.invokeOnCompletion(handler)
+                    // 登记与 bindTo 返回之间发起关闭。在途发送使等待保持挂起。
+                    waiter = launch(start = CoroutineStart.UNDISPATCHED) { scope.closeSuspending() }
+                    return handle
+                }
+            }
+            scope.bindTo(registering)
+            assertTrue(waiter.isActive)
+            waiter.cancelAndJoin()
+            assertTrue(scope.postSticky(eventKey<Int>("still.open"), 1))
+            lifecycle.complete()
+            assertPermanentCloseAndReopen(bus, scope, sender)
+        }
+    }
+
     private suspend fun verifyPermanentCloseDuringSuspendingWait(removeScope: Boolean) {
         withBlockedScope("closing.explicit.cancel.$removeScope") { bus, scope, sender ->
             val closer = launch(start = CoroutineStart.UNDISPATCHED) { scope.closeSuspending() }
@@ -94,6 +118,39 @@ class FlowBusScopeCloseTest {
                 assertPermanentCloseAndReopen(bus, scope, sender)
             } finally {
                 closer.cancelAndJoin()
+            }
+        }
+    }
+
+    @Test
+    fun `new session queries never expose a draining store before first write`() = runBlocking {
+        withBlockedScope("closing.read.isolation") { bus, old, sender ->
+            val shared = bus.scoped(old.scopeName)
+            val key = eventKey<String>("account.state")
+            val stream = shared[replayEvent<String>(key.name)]
+            old.postSticky(key, "previous")
+            assertEquals("previous", shared.peekStickyLatest(key))
+            assertEquals("previous", stream.peekLatest())
+            old.close()
+            assertFalse(sender.isCompleted)
+            val next = bus.openScope(old.scopeName)
+            try {
+                // 此时旧发送还在等待。查询不得使用旧缓存，或为新会话隐式建流。
+                assertNull(stream.peekLatest())
+                assertNull(shared.peekStickyLatest(key))
+                assertNull(next.peekStickyLatest(key))
+                assertNull(shared.inspectChannel(key))
+                assertNull(next.inspectChannel(key))
+                assertTrue(checkNotNull(bus.inspectScope(next.scopeName)).events.isEmpty())
+                assertTrue(bus.inspect().scopes.single().events.isEmpty())
+                assertNull(shared.existingStore())
+                next.postSticky(key, "current")
+                sender.cancelAndJoin()
+                assertTrue(withTimeout(1_000) { old.closeSuspending() }.closed)
+                assertEquals("current", shared.peekStickyLatest(key))
+                assertEquals("current", stream.peekLatest())
+            } finally {
+                next.close()
             }
         }
     }
@@ -439,12 +496,12 @@ class FlowBusScopeCloseTest {
         )
         val scope = bus.openScope("closing.timeout")
         val key = eventKey<Int>("closing.event")
-        val flow = scope.flow(key) as MutableSharedFlow<Int>
+        val flow = scope.flow(key)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitStarted = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -454,7 +511,6 @@ class FlowBusScopeCloseTest {
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             val firstEmitJob = launch { scope.emit(key, 1) }
             firstHandled.await()
             val secondEmitJob = launch {
@@ -552,13 +608,13 @@ class FlowBusScopeCloseTest {
         val normalKey = eventKey<Int>("closing.reopen.event")
         val stickyKey = eventKey<String>("closing.reopen.state")
         val scope = bus.openScope("closing.reopen")
-        val flow = scope.flow(normalKey) as MutableSharedFlow<Int>
+        val flow = scope.flow(normalKey)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitStarted = CompletableDeferred<Unit>()
         val secondEmitFinished = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -568,7 +624,6 @@ class FlowBusScopeCloseTest {
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             val firstEmitJob = launch { scope.emit(normalKey, 1) }
             firstHandled.await()
             val secondEmitJob = launch {
@@ -611,13 +666,13 @@ class FlowBusScopeCloseTest {
         val scopeName = "closing.remove.pending"
         val key = eventKey<Int>("closing.remove.pending.event")
         val scope = bus.openScope(scopeName)
-        val flow = scope.flow(key) as MutableSharedFlow<Int>
+        val flow = scope.flow(key)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitStarted = CompletableDeferred<Unit>()
         val secondEmitFinished = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -627,7 +682,6 @@ class FlowBusScopeCloseTest {
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             val firstEmitJob = launch { scope.emit(key, 1) }
             firstHandled.await()
             val secondEmitJob = launch {
@@ -671,12 +725,12 @@ class FlowBusScopeCloseTest {
         val boundJob = Job()
         val scope = bus.openScope("closing.bound.job", closeWhen = boundJob)
         val key = eventKey<Int>("closing.bound.job.event")
-        val flow = scope.flow(key) as MutableSharedFlow<Int>
+        val flow = scope.flow(key)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitStarted = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -686,7 +740,6 @@ class FlowBusScopeCloseTest {
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             val firstEmitJob = launch { scope.emit(key, 1) }
             firstHandled.await()
             val secondEmitJob = launch {

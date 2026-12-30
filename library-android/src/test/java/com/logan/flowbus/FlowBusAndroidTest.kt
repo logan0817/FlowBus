@@ -16,9 +16,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -94,17 +93,15 @@ class FlowBusAndroidTest {
         val flow = eventFlowFrom<String>(
             owner = GlobalViewModelStore,
             eventName = eventName
-        ) as MutableSharedFlow<String>
+        )
         val received = CompletableDeferred<String>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received.complete(value)
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
-
             postEvent(event = "global", eventName = eventName)
 
             assertEquals("global", withTimeout(1_000) { received.await() })
@@ -117,17 +114,15 @@ class FlowBusAndroidTest {
     fun `direct ViewModelProvider global owner resolves the same FlowEventBus used by global APIs`() = runBlocking {
         val eventName = "android.global.provider.shared.bus"
         val directBus = ViewModelProvider(GlobalViewModelStore)[FlowEventBus::class.java]
-        val flow = directBus.eventFlow(eventName = eventName, valueType = String::class) as MutableSharedFlow<String>
+        val flow = directBus.eventFlow(eventName = eventName, valueType = String::class)
         val received = CompletableDeferred<String>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received.complete(value)
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
-
             postEvent(event = "provider", eventName = eventName)
 
             assertEquals("provider", withTimeout(1_000) { received.await() })
@@ -139,17 +134,15 @@ class FlowBusAndroidTest {
     @Test
     fun `global store owner resolves the same FlowEventBus used by global event channels`() = runBlocking {
         val channel = eventChannel<String>("android.global.owner.channel.shared.bus")
-        val flow = channel.flowFrom(owner = GlobalViewModelStore) as MutableSharedFlow<String>
+        val flow = channel.flowFrom(owner = GlobalViewModelStore)
         val received = CompletableDeferred<String>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received.complete(value)
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
-
             assertTrue(channel.tryPost("channel"))
 
             assertEquals("channel", withTimeout(1_000) { received.await() })
@@ -163,16 +156,15 @@ class FlowBusAndroidTest {
     fun `reset cancels pending delayed posts from global bus`() = runBlocking {
         Dispatchers.setMain(Dispatchers.Default)
         val eventName = "android.global.delayed.cancel.on.reset"
-        val flow = eventFlow<String>(eventName = eventName) as MutableSharedFlow<String>
+        val flow = eventFlow<String>(eventName = eventName)
         val received = CompletableDeferred<String>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received.complete(value)
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             assertTrue(tryPostEvent(event = "delayed", delayMillis = 100, eventName = eventName))
 
             FlowBusAndroid.resetForTests()
@@ -345,13 +337,13 @@ class FlowBusAndroidTest {
         )
 
         val owner = TestOwner()
-        val flow = eventFlowFrom<Int>(owner = owner) as MutableSharedFlow<Int>
+        val flow = eventFlowFrom<Int>(owner = owner)
         val received = Collections.synchronizedList(mutableListOf<Int>())
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitFinished = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received += value
                 if (value == 1 && !firstHandled.isCompleted) {
@@ -361,7 +353,6 @@ class FlowBusAndroidTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         val firstEmitJob = launch { emitEventTo(owner = owner, event = 1) }
         firstHandled.await()
 
@@ -398,11 +389,11 @@ class FlowBusAndroidTest {
         )
 
         val owner = TestOwner()
-        val flow = eventFlowFrom<Int>(owner = owner) as MutableSharedFlow<Int>
+        val flow = eventFlowFrom<Int>(owner = owner)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -411,7 +402,6 @@ class FlowBusAndroidTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         val firstEmitJob = launch { emitEventTo(owner = owner, event = 1) }
         firstHandled.await()
 
@@ -442,11 +432,11 @@ class FlowBusAndroidTest {
         )
 
         val owner = TestOwner()
-        val flow = eventFlowFrom<Int>(owner = owner) as MutableSharedFlow<Int>
+        val flow = eventFlowFrom<Int>(owner = owner)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -455,7 +445,6 @@ class FlowBusAndroidTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         val firstEmitJob = launch { emitEventTo(owner = owner, event = 1) }
         firstHandled.await()
 
@@ -508,17 +497,15 @@ class FlowBusAndroidTest {
         val flow = eventFlowFrom<String>(
             owner = owner,
             eventName = "android.delayed.post.owner.clear"
-        ) as MutableSharedFlow<String>
+        )
         val received = CompletableDeferred<String>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received.complete(value)
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
-
             assertTrue(
                 tryPostEventTo(
                     owner = owner,

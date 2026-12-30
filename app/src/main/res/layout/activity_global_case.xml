@@ -1,189 +1,63 @@
-<?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FFF8F1"
-    tools:context="com.logan.flowbusapp.GlobalCaseActivity">
+    android:background="@color/demo_canvas"
+    android:orientation="vertical">
 
     <androidx.appcompat.widget.Toolbar
         android:id="@+id/toolbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@color/autumn_wave"
-        app:layout_constraintTop_toTopOf="parent"
-        app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
-        app:theme="@style/AppTheme.Toolbar"
-        app:titleTextColor="@android:color/white" />
+        style="@style/DemoToolbar" />
 
     <ScrollView
         android:id="@+id/scrollGlobalCaseContent"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/toolbar">
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="20dp">
-
+        <LinearLayout style="@style/DemoContent">
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/global_case_headline"
-                android:textColor="#2C1A0B"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
+                style="@style/DemoText.Label"
+                android:text="@string/sub_global" />
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:lineSpacingExtra="2dp"
-                android:text="@string/global_case_subtitle"
-                android:textColor="#5A4638"
-                android:textSize="15sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="#FFF1E0"
-                android:padding="16dp"
-                android:text="@string/global_case_intro_what"
-                android:textColor="#5A4638"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="#FFF1E0"
-                android:padding="16dp"
-                android:text="@string/global_case_intro_when"
-                android:textColor="#5A4638"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="#FFF1E0"
-                android:padding="16dp"
-                android:text="@string/global_case_intro_demo"
-                android:textColor="#5A4638"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnSendGlobalRefresh"
-                style="@style/Widget.AppCompat.Button.Colored"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="@color/autumn_wave"
-                android:text="@string/global_case_main_action"
-                android:textAllCaps="false"
-                android:textColor="@android:color/white"
-                android:textSize="18sp" />
+                style="@style/DemoText.Note"
+                android:text="@string/global_help" />
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:background="#FFF1E0"
-                android:orientation="vertical"
-                android:padding="16dp">
-
+                style="@style/DemoPanel">
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/global_case_result_title"
-                    android:textColor="#2C1A0B"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvGlobalCaseResult"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="#2C1A0B"
-                    android:textSize="15sp"
-                    tools:text="@string/global_case_result_done" />
-
-                <TextView
-                    android:id="@+id/tvGlobalCaseSource"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="#2C1A0B"
-                    android:textSize="15sp"
-                    tools:text="@string/global_case_source_value" />
+                    style="@style/DemoText.Label"
+                    android:text="@string/global_case_result_title" />
+                <TextView android:id="@+id/tvGlobalCaseResult"
+                    style="@style/DemoText.Result" />
+                <TextView android:id="@+id/tvGlobalCaseSource"
+                    style="@style/DemoText.Note" />
+                <Button android:id="@+id/btnSendGlobalRefresh"
+                    style="@style/DemoAction"
+                    android:text="@string/global_case_main_action" />
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="#FFF1E0"
-                android:orientation="vertical"
-                android:padding="16dp">
-
+                style="@style/DemoPanel">
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/global_case_trace_title"
-                    android:textColor="#2C1A0B"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvGlobalCaseSendTrace"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="#5A4638"
-                    android:textSize="14sp"
-                    tools:text="@string/global_case_send_trace_done" />
-
-                <TextView
-                    android:id="@+id/tvGlobalCaseReceiveTrace"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:textColor="#5A4638"
-                    android:textSize="14sp"
-                    tools:text="@string/global_case_receive_trace_done" />
+                    style="@style/DemoText.Label"
+                    android:text="@string/global_case_trace_title" />
+                <TextView android:id="@+id/tvGlobalCaseSendTrace"
+                    style="@style/DemoText.Note" />
+                <TextView android:id="@+id/tvGlobalCaseReceiveTrace"
+                    style="@style/DemoText.Note" />
+                <TextView android:id="@+id/tvInboxTrace"
+                    style="@style/DemoText.Note" />
             </LinearLayout>
 
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="#FFF7EE"
-                android:fontFamily="monospace"
-                android:padding="16dp"
-                android:text="@string/global_case_code"
-                android:textColor="#5A4638"
-                android:textSize="13sp"
-                android:textIsSelectable="true" />
-
+                style="@style/DemoText.Label"
+                android:text="@string/demo_snippet"
+                android:layout_marginTop="24dp" />
             <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="#FFF7EE"
-                android:padding="16dp"
-                android:text="@string/global_case_anti_pattern"
-                android:textColor="#5A4638"
-                android:textSize="14sp" />
+                style="@style/DemoText.Code"
+                android:text="@string/demo_code_global" />
+            <TextView
+                style="@style/DemoText.Note"
+                android:text="@string/global_tip" />
         </LinearLayout>
     </ScrollView>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

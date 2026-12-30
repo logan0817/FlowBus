@@ -1,4 +1,6 @@
-# 1.4.0 发布前清单
+# FlowBus 发布前清单
+
+候选版本，尚未发布 · VERSION_NAME=2.0.0 · APP_VERSION_NAME=2.0.0 · APP_VERSION_CODE=14
 
 **1.4.0 已发布到 Maven Central。** 源码版本：VERSION_NAME=1.4.0、APP_VERSION_NAME=1.4.0、APP_VERSION_CODE=13；测试 APK versionCode=3。固定源码、main CI、公开制品、签名及独立消费者验收见 [1.4.0 发布说明](release-notes-1.4.0.md)。后续修改仍须执行受影响门禁。
 
@@ -6,7 +8,11 @@
 
 [English](en/release-checklist.md)
 
-本清单维护当前候选操作流程，本轮受测提交、报告与未完成门禁记录在 [1.4.0 实施方案](implementation-plan-1.4.0.md)及[候选说明](release-notes-1.4.0.md)；历史正式证据分别见 [1.3.1](release-notes-1.3.1.md)、[1.3.0](release-notes-1.3.0.md)、[1.2.0](release-notes-1.2.0.md) 与 [1.1.0](release-notes-1.1.0.md) 发布说明。
+本轮核验结果与待办见 [2.0 实施记录](implementation-plan-2.0.0.md)。正式版证据见 [1.4.0 发布说明](release-notes-1.4.0.md)与[历史索引](README.md)。
+
+用封存的候选运行中英文[快速开始](quick-start-2.0.md)。生成工程前核对三项依赖与源码版本及两份文档中的可执行片段。JVM 必须输出独立一行 `Received Inbox`，Android、Java 和 Compose 必须编译。设备点击回执另行确认。
+
+1.4.0 旧字节码验证结束后，在同一候选上执行[会话迁移与回退](../compatibility/session-migration/README.md)。核对三次运行加载的 Core，保留应用侧真实迁移记录。
 
 ## 发布顺序
 
@@ -21,7 +27,7 @@
 
 原流程在一个 `verify` job 内串行执行。现在由 `prepare` 完成 API、三组 JVM 单测、release lint 和候选 Maven 仓库准备，随后并行运行：
 
-- `consumers`：源码 Java 8 smoke、默认 Kotlin 的 Maven core / Android R8 消费者、1.0.7/1.1.0/1.2.0/1.3.0/1.3.1 core 同字节码替换及 core/Android/Compose 相应版本公开符号、较新 Compose 1.7.8 / Navigation 2.8.3 NavHost、三组默认 JMH smoke 及候选独立订阅/诊断 smoke、发布名称检查及发布 dry-run。诊断使用候选专属 `selfCheckDiagnostics` 与 `DiagnosticsBenchmark` 显式过滤，不在旧原版 JAR 上执行新增 API。
+- `consumers`：源码 Java 8 smoke、默认 Kotlin 的 Maven core / Android R8 消费者、1.0.7/1.1.0/1.2.0/1.3.0/1.3.1/1.4.0 core 同字节码替换及 core/Android/Compose 相应版本公开符号、较新 Compose 1.7.8 / Navigation 2.8.3 NavHost、三组默认 JMH smoke 及候选独立订阅/诊断/事件流 smoke、发布名称检查及发布 dry-run。诊断使用候选专属 `selfCheckDiagnostics` 与 `DiagnosticsBenchmark` 显式过滤，不在旧原版 JAR 上执行新增 API。
 - `kotlin`：1.8.22、1.9.22、2.0.21、2.1.0 各自使用独立 runner/workspace；每组执行 Maven core Java 8 运行与 Android release R8/旧 Android JVM fixture。不在同一生成目录后台并发。矩阵 `fail-fast: false` 保留其他版本诊断。
 - `api21`：Kotlin 1.8.22 / compileSdk 33 Android、Compose 1.5.4、Navigation 2.4.1、NavHost 2.4.1 消费者构建及设备验收，包含 library instrumentation。
 - `api35`：示例 debug/release APK、库 debug 和示例 release instrumentation，随后串行执行候选 Android 八阶段、Compose 十二阶段 effect 与十一阶段 policy。API 35 使用独立 APK/报告目录，不与 API 21 共享可变输出。
@@ -49,6 +55,7 @@ CI 的根 JVM `Test` 任务禁用历史结果复用（本地可用 `-Pflowbus.ve
 ./gradlew verifyMavenLocalArtifacts verifyMavenLocalCoreConsumer verifyMavenLocalBinaryCoreConsumer verifyMavenLocalConsumer verifyMavenLocalComposeConsumer "-Dmaven.repo.local=$PWD/build/candidate-maven" -Pflowbus.consumer.java=/path/to/jdk8/bin/java -Pflowbus.consumer.expectedJava=1.8 --warning-mode=all
 ./gradlew verifyMavenLocalBinaryCoreConsumer -Pflowbus.consumer.baselineVersion=1.1.0 "-Dmaven.repo.local=$PWD/build/candidate-maven" -Pflowbus.consumer.java=/path/to/jdk8/bin/java -Pflowbus.consumer.expectedJava=1.8
 ./gradlew verifyMavenLocalBinaryCoreConsumer -Pflowbus.consumer.baselineVersion=1.3.1 "-Dmaven.repo.local=$PWD/build/candidate-maven" -Pflowbus.consumer.java=/path/to/jdk8/bin/java -Pflowbus.consumer.expectedJava=1.8
+./gradlew verifyMavenLocalBinaryCoreConsumer -Pflowbus.consumer.baselineVersion=1.4.0 "-Dmaven.repo.local=$PWD/build/candidate-maven" -Pflowbus.consumer.java=/path/to/jdk8/bin/java -Pflowbus.consumer.expectedJava=1.8
 ./gradlew verifyCentralDeploymentName --warning-mode=all
 ./gradlew releaseToMavenCentral --dry-run --warning-mode=all -PmavenCentralUsername=dry-run-unused -PmavenCentralPassword=dry-run-unused
 git diff --check HEAD -- . ':(exclude)flowbus-core/api/*.api' ':(exclude)library-android/api/*.api' ':(exclude)library-compose/api/*.api' ':(exclude)compatibility/android-consumer/api/*.api' ':(exclude)compatibility/core-binary-consumer/api/*.api' ':(exclude)compatibility/compose-consumer/api/*.api'
@@ -57,6 +64,10 @@ git diff --check HEAD -- . ':(exclude)flowbus-core/api/*.api' ':(exclude)library
 Java 参数只选择消费者运行 JVM，构建仍用 JDK 17。需要本机已有 JDK 8。不修改已审查的 API 快照来绕过 apiCheck；公共 API 变化应审查 apiDump 的差异。生成快照的尾空行由 API 检查处理，普通差异检查排除三个模块的 API 快照。
 
 仓库文档与发布配置作为 JVM 测试的显式输入；修改这些文件后应重新执行门禁，不能复用修改前的通过结果。需要本轮实际执行全部单测时，将 `-Pflowbus.verification.freshTests=true` 加到第一个命令。
+
+封存前在独立工作区使用空的候选目录，保留已有的历史仓库。每个模块都应有主包、源码包、文档包、POM 与 Gradle 模块元数据。另有每个模块的本地索引，快照还包括每个版本目录的索引。封存命令只接受 gradle.properties 声明的组与单一版本，共 15 份发布文件，连同索引，快照 21 份、正式版本 18 份。缺失文件、混入旧版本或符号链接都会失败。
+
+清单的 inputs 字段记录三库主源码、release 源集、规则、构建脚本、版本目录、buildSrc 和 Gradle Wrapper 等文件的相对路径与 SHA-256。复核会拒绝封存后的输入变化。旧格式清单仍可用于历史查阅。复用新候选时先执行 verifyMavenLocalArtifacts，再封存和复核。若源码发生变化，应重新构建，不要用旧包重新生成清单。此检查不能证明封存前的构建来源，也不包含本机环境、Demo 或全部测试文件。正式发布仍要绑定固定提交和完整 CI。
 
 复现云端候选复用与 API 21 APK 准备（在根目录，使用已有 JDK/SDK 环境）：
 
@@ -76,24 +87,24 @@ bash compatibility/run-api35.sh
 原有不带 `reuseCandidate` 的本地消费者入口仍自动发布。封存后切勿再用默认入口重发候选；修改候选输入后应重新发布并封存，已有设备结果失效。CI 的干净 checkout SHA 标识源码；本地未提交修改还需结合工作区差异核对，不能仅凭 HEAD SHA 标识受测源码。
 
 - core / Android / app JVM 测试和 release lint 通过，示例 release 必须启用 R8/minify。
-- flowbus-core-1.4.0.jar、flowbus-1.4.0.aar、flowbus-compose-1.4.0.aar，以及三个候选坐标的 sources/javadoc、POM 与 module metadata 均存在。
-- POM/module metadata 的依赖 scope、license、developer、SCM 与版本正确：core 暴露 Coroutines；Android 暴露同版本 core 和 Lifecycle runtime/viewmodel；可选 Compose 暴露同版本 core、Lifecycle runtime 和 Compose runtime 1.5.4。
+- flowbus-core-2.0.0.jar、flowbus-2.0.0.aar、flowbus-compose-2.0.0.aar，以及三个候选坐标的 sources/javadoc、POM 与 module metadata 均存在。
+- 逐项核对三个源码包与各模块 src/main/java、src/main/kotlin 下的 Kotlin 和 Java 源文件。路径、文件内容必须一致，拒绝遗漏、重复和混入的源码。仅 Android 模块允许额外的生成文件 com/logan/flowbus/BuildConfig.java。反例同步更新 Gradle 变体摘要，验证文件内容检查可以独立发现错误。
+- 校验 POM 的名称、描述、包装类型及完整直接依赖。对照 Gradle 的 API、运行时、源码和文档变体，检查对应文件名、大小及 SHA-256。Core 的文档包是独立 Maven 附件。准备候选后执行 `python3 -B compatibility/verify_metadata_rejections.py build/candidate-maven`，在临时副本中逐项注入错误。每次须由预期的字段检查拒绝，最后重新核对候选清单。
+- POM 中 license 和 developer 各一项，逐字段核对项目、SCM 和 issueManagement。检查 POM 和 module 的依赖范围与版本。core 暴露 Coroutines；Android 暴露同版本 core 和 Lifecycle runtime/viewmodel；可选 Compose 暴露同版本 core、Lifecycle runtime 和 Compose runtime 1.5.4，Compose UI 1.5.4 仅为运行时依赖。
 - AAR 包含 classes.jar、proguard.txt；三个坐标均为 Java 8 字节码，不含消费者 fixture、Navigation 或本地配置。core/Android 不引入 Compose，Compose 依赖仅位于可选 flowbus-compose。
-- 真实 Maven core 消费者在 JDK 8 运行；旧 core 消费者分别用 Central 固定原版 1.0.7、1.1.0、1.2.0、1.3.0、1.3.1 编译，相同字节码分别运行原版与候选；Android / Compose 消费者经过 release R8；1.3.0 Java/Kotlin/Composable fixture 只对原版编译，冻结 class/JAR 后交给候选运行，检查身份并完成真实设备阶段。
-- core 与 Android 的 1.0.7、1.1.0、1.2.0 JVM 符号按各消费者 README 核对，保留 core/Android/Compose 1.3.0 与 1.3.1 公开符号基线。1.3.1 复用 1.3.0 core 调用源码但实际编译输入为固定 1.3.1 原版 JAR；三个 1.3.1 API 快照取自正式 tag。1.2.0 及后续 core 符号门禁采用各自固定原版 API 快照，同时保留 raw internal 差异；不把静态符号检查当作完整 ABI 或旧 Android/Composable 设备运行认证。
+- 真实 Maven core 消费者在 JDK 8 运行；旧 core 消费者分别用 Central 固定原版 1.0.7、1.1.0、1.2.0、1.3.0、1.3.1、1.4.0 编译，相同字节码在独立 JVM 中依次运行原版、候选、原版，检查 `rollbackRun`；Android / Compose 消费者经过 release R8；1.3.0 Java/Kotlin/Composable fixture 只对原版编译，冻结 class/JAR 后交给候选运行，检查身份并完成真实设备阶段。
+- core 与 Android 的 1.0.7、1.1.0、1.2.0 JVM 符号按各消费者 README 核对，保留 core/Android/Compose 1.3.0、1.3.1 与 1.4.0 公开符号基线。1.3.1 复用 1.3.0 core 调用源码但实际编译输入为固定 1.3.1 原版 JAR；三个 1.3.1 API 快照取自正式 tag。1.2.0 及后续 core 符号门禁采用各自固定原版 API 快照，同时保留 raw internal 差异；不把静态符号检查当作完整 ABI 或旧 Android/Composable 设备运行认证。
 - remote dry-run 确认统一发布与清理顺序；它不执行 clean，也不代表上传或签名成功。Gradle 在 dry-run 配置阶段仍检查凭据是否存在，因此此命令显式传入无效占位值，普通验证无需真实 Central token。
 
 ## 设备与最低系统门禁
 
-先确认目标设备 API/boot。instrumentation 与所有 UI driver 必须串行执行；共享设备应先确认使用范围。仅在测试设备关闭动画，操作后恢复原值。
+先确认专用设备的序列号、API 和启动状态。串行执行 instrumentation 与 UI driver。直接调用 am instrument 不会继承 Gradle 的 animationsDisabled。以下脚本先读取三个动画缩放值，再关闭动画并核对读数，命令退出时恢复并核对原值。恢复失败会阻止后续步骤，原测试失败码优先。运行前连续两次检查焦点，发现 SystemUI ANR 弹窗时保留错误并退出。执行前后还会从 events 缓冲区读取最近一次 SystemUI ANR（含时间戳）。即使测试全部成功，只要出现新记录就停止验收。旧日志不会被清空，也不会单独导致失败。CI 的模拟器启动器不再预先关闭动画。NavHost 在恢复后运行，验证真实过渡时须确认动画已开启。
 
 ```bash
 adb devices -l
-# 替换 serial；只操作指定测试设备。
-adb -s device-serial shell settings put global window_animation_scale 0
-adb -s device-serial shell settings put global transition_animation_scale 0
-adb -s device-serial shell settings put global animator_duration_scale 0
-ANDROID_SERIAL=device-serial ./gradlew :library-android:connectedDebugAndroidTest :app:connectedReleaseAndroidTest --warning-mode=all
+serial=device-serial
+bash compatibility/with-instrumentation-animations.sh "$serial" \
+  env ANDROID_SERIAL="$serial" ./gradlew :library-android:connectedDebugAndroidTest :app:connectedReleaseAndroidTest --warning-mode=all
 ```
 
 1. 库 instrumentation 与示例 release instrumentation 覆盖主链路，示例走 R8/minify。
@@ -101,6 +112,8 @@ ANDROID_SERIAL=device-serial ./gradlew :library-android:connectedDebugAndroidTes
 3. [Android 消费者](../compatibility/android-consumer/README.md)八阶段、[Compose](../compatibility/compose-consumer/README.md)十二阶段 effect / 十一阶段参数错误取消、[Navigation](../compatibility/navigation-consumer/README.md)七阶段及[实际 NavHost](../compatibility/navhost-consumer/README.md)八阶段按版本分别验收。API 35 额外串行执行同一候选的 Android/Compose 三组 driver；driver 必须同时匹配本次 runId 日志、同包 UI 和全部阶段。
 4. mock 只验证驱动协议；设备不可用、超时、缺阶段或旧结果均不能写为通过。
 5. CI 已配置 API 21 与 API 35 设备门禁，远端成功记录需对应本次提交。
+
+两条设备脚本都通过 `compatibility/verify_instrumentation.py` 核对 connected XML。API 21 要求库 debug 的 3 项测试，API 35 另需 Demo release 的 28 项。每个模块必须在本轮产生一份新报告或更新一份已有报告，测试类和方法逐项匹配 [用例清单](../compatibility/instrumentation/)。失败、跳过、重复、漏跑和额外用例均会阻止后续签名与消费者检查。增删或重命名测试时同步审查清单。旧 XML、模拟报告和其他设备的结果不能替代目标系统验收。
 
 API 21 步骤会先记录并断言指定模拟器的实际 API 与启动状态，再执行测试。工作流各 job 无论成功或失败都会上传 `flowbus-verification-<job或kotlin版本>-<workflow SHA>-<attempt>` 独立报告，保留 14 天，包含单测、lint、instrumentation、JVM 符号及消费者当前运行日志/UI。排查时下载本次 run / attempt 的全部 `flowbus-verification-*` 报告，并保留同一 `flowbus-candidate-*` 及 Actions artifact digest；每份下游报告包含同一候选清单，比较其摘要后再整合证据。历史单一 artifact 名仅用于对应历史运行；缺少文件可能表示前置步骤尚未执行，不能视为通过。
 
@@ -147,6 +160,26 @@ CI 的 SDK 初始化显式选择 `platform-tools`，命令行工具由 setup-and
 
 本地恢复材料保存在被忽略的版本发布目录，不能作为可移植的仓库命令依赖；后续版本先核实当前入口与官方 API。其他项目的 `prepareCentralBundle` 不属于本仓库任务。下文保留的 Gradle 上传入口会构建或重新构建制品，不能直接替代上述固定 CI 文件发布。
 
+### 签名前核对原始 CI 归档
+
+在正式版本对应的干净检出目录执行。将同一轮 [GitHub Actions REST API](https://docs.github.com/en/rest/actions) 的原始响应保存在 Git 忽略的目录中，例如 `build/release-review/`。使用已核对的主分支运行编号与尝试次数。以下路径均相对于 `/repos/logan0817/FlowBus/actions/`。
+
+| 本地文件 | GET 路径 |
+|---|---|
+| `run.json` | `runs/{run_id}` |
+| `jobs.json` | `runs/{run_id}/attempts/{attempt}/jobs?per_page=100` |
+| `artifacts.json` | `runs/{run_id}/artifacts?per_page=100` |
+| `archives/{artifact_id}.zip` | `artifacts/{artifact_id}/zip`，按 `flowbus-candidate-{提交 SHA}-{attempt}` 选择，保留原始 ZIP |
+
+列表必须完整，分页时合并所有页并保留总数。先从可信的 GitHub 记录确认来源、提交、运行编号、尝试次数和归档摘要。分别设置 `RUN_ID`、`ATTEMPT` 后在项目根目录执行：
+
+```bash
+python3 -B compatibility/verify_release_candidate.py build/release-review \
+  --run-id "$RUN_ID" --attempt "$ATTEMPT" --version 2.0.0
+```
+
+命令仅读取本地材料。成功时输出 JSON，包含九项检查、归档与清单摘要，以及待签名的 15 个文件相对路径和 SHA-256。本地索引参与校验，排除在签名列表之外。后续取件时从原 ZIP 的 `candidate-maven/` 读取并再次逐文件比对。快照、旧格式清单、跨轮次结果、文件缺失或摘要不一致都会阻止生成列表。离线校验无法独立证明下载记录真实或仍为最新，也不代表签名、上传或发布已获授权。
+
 ### GPG 签名与上传凭据
 
 三个发布模块使用 `signing { useGpgCmd() }`，由本机 GPG 命令行和现有 keyring 完成签名。当前 Gradle 8.7 的该签名实现读取 `signing.gnupg.*`，不会自动使用或转换传统 PGP 签名的 `signing.keyId`、`signing.password`、`signing.secretKeyRingFile`。不指定 `signing.gnupg.keyName` 时，密钥选择遵循 GPG 的配置与默认规则；发布前应核对实际签名密钥，而不是依据未生效的 `signing.keyId` 判断。
@@ -166,7 +199,7 @@ signing.gnupg.keyName=<完整密钥指纹>
 
 ### 上传、验收与回退
 
-上传批次名称采用 `GROUP-根项目名-VERSION_NAME`。本次授权发布的 1.4.0 批次为 `io.github.logan0817-FlowBus-1.4.0`，三个目标坐标为 `io.github.logan0817:flowbus-core:1.4.0`、`io.github.logan0817:flowbus:1.4.0`、`io.github.logan0817:flowbus-compose:1.4.0`；三个坐标均已公开，不得覆盖已发布版本。批次名本身不能证明上传或发布成功。版本切换后须重新生成候选并执行门禁和 dry-run。名称用于人工识别；查询、release 或 drop 必须使用本次上传返回的唯一 deployment ID 并核对批次内容。
+上传批次名称采用 `GROUP-根项目名-VERSION_NAME`。历史正式版 1.4.0 批次为 `io.github.logan0817-FlowBus-1.4.0`，三个目标坐标为 `io.github.logan0817:flowbus-core:1.4.0`、`io.github.logan0817:flowbus:1.4.0`、`io.github.logan0817:flowbus-compose:1.4.0`；三个坐标均已公开，不得覆盖已发布版本。批次名本身不能证明上传或发布成功。版本切换后须重新生成候选并执行门禁和 dry-run。名称用于人工识别；查询、release 或 drop 必须使用本次上传返回的唯一 deployment ID 并核对批次内容。
 
 发布插件 0.33.0 尚无公开的批次名称配置；根发布脚本只将三个 `createStagingRepository` 任务的暂存 artifact 标识统一为根项目名，让插件按同一个暂存标识生成名称，不修改 `MavenPublication` 或发布文件路径。单模块上传也使用同一项目名称，模块内容通过实际坐标区分。`verifyCentralDeploymentName` 在本地与 CI 核对三个暂存标识及实际发布坐标，并作为暂存任务的前置检查；该检查不执行签名或网络上传。升级发布插件后，必须重新核对其命名规则与暂存任务属性，并执行该检查及 remote dry-run。
 
@@ -176,7 +209,7 @@ signing.gnupg.keyName=<完整密钥指纹>
 
 正式发布且 Central 坐标可解析后，使用独立消费者从远端解析本次最终版本，完成 core/Android 普通与 sticky、Java 互通及可选 Compose effect smoke check；核对三个实际解析版本，避免本地候选仓库或旧缓存替代已发布产物。
 
-消费者回退使用已发布 **1.3.1**。1.4.0 新增诊断观察 API，回退前须移除这些新增调用及类型引用，重新编译并验收；不能仅替换 JAR/AAR 后继续链接 1.4.0 的 `observeDiagnostics` / `observeEventDiagnostics` 与诊断记录类型。既有 Java、订阅建立通知、Inspector 和可选 Compose 入口继续由 1.3.1 提供，sticky 重入、scope 创建失败登记与生命周期阈值修复也保留。未发布 deployment 可在授权范围内 drop，禁止覆盖已发布版本。
+2.0 开发版回退目标为正式 **1.4.0**。同时还原调用方、原始来源映射与全部所用模块版本，重新编译并重启。详见[回退步骤](migration-2.0.md)。丢弃未发布的部署批次须另行授权。
 
 ## 保留的 1.3.0 门禁
 

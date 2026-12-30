@@ -14,8 +14,21 @@ class ScopedFlowBus internal constructor(
     private val storeProvider: (String) -> FlowBusStore,
     private val removeScopeAction: (String) -> Unit,
     private val configProvider: () -> FlowBusConfig = { FlowBusConfig() }
-) {
+) : EventBus {
+    private var lookup: (() -> FlowBusStore?)? = null
+    internal var sourceIdentity: Any = this
+        private set
+    internal fun withStoreLookup(identity: Any, provider: () -> FlowBusStore?) = apply {
+        sourceIdentity = identity
+        lookup = provider
+    }
+    internal fun existingStore() = lookup?.invoke()
+    internal fun eventStore() = storeProvider(scopeName)
+
     private var channelInspector: ((EventKey<*>) -> FlowBusChannelSnapshot?)? = null
+
+    /** 最近的有效 sticky replay。跳过已永久关闭、仍在清理的旧代，不创建 store。 */
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? = existingStore()?.peekStickyLatest(key)
 
     // 独立只读 lookup 避免查询时调用会创建 store 的 provider，并保留既有构造描述符。
     internal fun withChannelInspector(inspector: (EventKey<*>) -> FlowBusChannelSnapshot?): ScopedFlowBus {

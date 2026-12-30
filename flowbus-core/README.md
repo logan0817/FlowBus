@@ -2,6 +2,10 @@
 
 # FlowBus Core
 
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+
+2.0 多订阅等待使用 `awaitAllSubscribed(a, b)`。`signal` 支持指定缓冲和溢出策略。清理独占会话时，`removeScope(handle)` 只认本总线上的原句柄，`removeScope(name)` 按名称删除当前会话。详见[迁移注意事项](../docs/migration-2.0.md#清理会话)。
+
 `flowbus-core` 是 FlowBus 不依赖 Android 的 Kotlin/JVM 核心模块，目前不包含 Kotlin Multiplatform 产物。
 
 它基于 Kotlin Coroutines 与 Flow，提供：
@@ -825,6 +829,29 @@ scope.launch {
 DefaultFlowBus.clearSticky<SessionReadyEvent>()
 DefaultFlowBus.removeSticky<SessionReadyEvent>()
 ```
+
+<a id="sticky-peek"></a>
+
+### 不清空缓存地读取最近值（未发布）
+
+当前开发源码新增 `peekStickyLatest`；Maven Central 的 1.4.0 尚不包含该 API。
+
+```kotlin
+val bus = FlowBus()
+val channel = eventChannel<String>("session.ready")
+channel.postStickyOn(bus, "ready")
+val latest = channel.peekStickyLatestOn(bus) // "ready"，不清空 replay
+val replayed = channel.stickyFlowOn(bus).first() // 后续订阅仍收到 "ready"
+```
+
+示例需导入 `com.logan.flowbus.core.*` 和 `kotlinx.coroutines.flow.first`，在协程中执行 `first()`。
+`bus.peekStickyLatest(key)`、`bus.peekStickyLatest<T>(eventName)`、`ScopedFlowBus`、`FlowBusScope` 和 `DefaultFlowBus` 均提供对应入口；channel 使用 `peekStickyLatest()` 或 `peekStickyLatestOn(source)`。
+
+读取只返回当前最新 replay 的引用，不复制对象，不清理其他历史值，不建立订阅，也不改变发送指标。无缓存、普通事件或 `stickyReplay = 0` 时返回 `null`；同名已绑定类型冲突抛 `IllegalArgumentException`。未知通道不会绑定类型或策略，未知共享 scope 不会创建 store，`DefaultFlowBus` 未初始化时也不会因读取而阻止后续配置。关闭中或已关闭的 `FlowBusScope` 拒绝读取。
+
+结果只是当前快照：另一线程可随后发送、清理或消费，不能用“先 peek 再 clear”替代原子的 `consumeStickyLatest`。尚未提交的挂起发送不会成为读取结果；`DROP_LATEST` 下 replay 与实时投递仍遵循原有独立语义。此入口适合同步检查最近初始化结果，不替代 `StateFlow`。
+
+设计参考 [EventBus 的 getStickyEvent](https://github.com/greenrobot/EventBus/blob/V3.3.1/EventBus/src/org/greenrobot/eventbus/EventBus.java) 与 [SharedFlow replayCache](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-shared-flow/replay-cache.html)，沿用 FlowBus 的命名通道和来源隔离。回归见 [FlowBusStickyPeekTest](src/test/java/com/logan/flowbus/core/FlowBusStickyPeekTest.kt)。
 
 `consumeStickyLatest(...)` 会读取当前 sticky replay 的最新值，并立刻清空 replay 缓存。
 

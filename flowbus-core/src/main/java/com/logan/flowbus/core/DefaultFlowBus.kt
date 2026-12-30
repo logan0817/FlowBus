@@ -133,7 +133,7 @@ object DefaultFlowBus {
     }
 
     /**
-     * 删除指定 [FlowBusOwner] 对应的 scoped bus。
+     * 独占句柄只关闭当前总线的同一代会话，普通 [FlowBusOwner] 按名称清理。
      */
     fun removeScope(owner: FlowBusOwner) {
         raw().removeScope(owner)
@@ -257,6 +257,16 @@ object DefaultFlowBus {
      */
     fun <T : Any> consumeStickyLatest(key: EventKey<T>): T? {
         return raw().consumeStickyLatest(key)
+    }
+
+    /** 只读取得最近的 sticky replay；未初始化时返回 null，不阻止后续 configure/install。 */
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        return installedBus?.peekStickyLatest(key)
+    }
+
+    /** 只读取得默认或命名通道最近的 sticky replay，不清空缓存。 */
+    inline fun <reified T : Any> peekStickyLatest(eventName: String = defaultEventName<T>()): T? {
+        return peekStickyLatest(eventKey<T>(name = eventName))
     }
 
     /**

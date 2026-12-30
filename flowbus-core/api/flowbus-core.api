@@ -25,6 +25,7 @@ public final class com/logan/flowbus/core/DefaultFlowBus {
 	public final fun openScope (Ljava/lang/String;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/Job;)Lcom/logan/flowbus/core/FlowBusScope;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun raw ()Lcom/logan/flowbus/core/FlowBus;
@@ -39,6 +40,24 @@ public final class com/logan/flowbus/core/DefaultFlowBus {
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun tryPostResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public final fun tryPostStickyResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
+}
+
+public abstract interface class com/logan/flowbus/core/EventBus {
+	public abstract synthetic fun get (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public abstract synthetic fun get (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public abstract synthetic fun get (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
+	public abstract fun stream (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public abstract fun stream (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public abstract fun stream (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
+}
+
+public final class com/logan/flowbus/core/EventBus$DefaultImpls {
+	public static synthetic fun get (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public static synthetic fun get (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public static synthetic fun get (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
+	public static fun stream (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public static fun stream (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public static fun stream (Lcom/logan/flowbus/core/EventBus;Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 }
 
 public final class com/logan/flowbus/core/EventChannel {
@@ -103,6 +122,10 @@ public final class com/logan/flowbus/core/EventChannelExtensionsKt {
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/ScopedFlowBus;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun peekStickyLatest (Lcom/logan/flowbus/core/EventChannel;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/ScopedFlowBus;)Ljava/lang/Object;
 	public static final fun post (Lcom/logan/flowbus/core/EventChannel;Ljava/lang/Object;)Z
 	public static final fun postOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;Ljava/lang/Object;)Z
 	public static final fun postOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;Ljava/lang/Object;)Z
@@ -152,10 +175,76 @@ public final class com/logan/flowbus/core/EventKeyKt {
 	public static final fun eventKey (Ljava/lang/String;Lkotlin/reflect/KClass;)Lcom/logan/flowbus/core/EventKey;
 }
 
+public abstract interface class com/logan/flowbus/core/EventPublisher {
+	public abstract synthetic fun emit (Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun tryPublish (Ljava/lang/Object;)Lcom/logan/flowbus/core/PublishResult;
+}
+
+public abstract interface class com/logan/flowbus/core/EventSource {
+	public abstract synthetic fun collect (Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun diagnosticChannel ()Lcom/logan/flowbus/core/FlowBusDiagnosticChannel;
+	public abstract fun flow (Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public abstract fun inspect ()Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
+}
+
+public final class com/logan/flowbus/core/EventSource$DefaultImpls {
+	public static synthetic fun collect$default (Lcom/logan/flowbus/core/EventSource;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun flow$default (Lcom/logan/flowbus/core/EventSource;Lkotlin/jvm/functions/Function0;ILjava/lang/Object;)Lkotlinx/coroutines/flow/Flow;
+}
+
+public abstract class com/logan/flowbus/core/EventSpec {
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getBuffer ()Ljava/lang/Integer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getOverflow ()Lkotlinx/coroutines/channels/BufferOverflow;
+	public final fun getValueType ()Ljava/lang/Class;
+}
+
+public abstract interface class com/logan/flowbus/core/EventStream : com/logan/flowbus/core/EventPublisher, com/logan/flowbus/core/EventSource {
+	public abstract fun asSource ()Lcom/logan/flowbus/core/EventSource;
+}
+
+public final class com/logan/flowbus/core/EventSubscription {
+	public synthetic fun <init> (Lkotlinx/coroutines/Job;Lkotlinx/coroutines/flow/MutableStateFlow;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final synthetic fun awaitSubscribed (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun cancel ()V
+	public final synthetic fun cancelAndJoin (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun isCancelled ()Z
+	public final fun isCompleted ()Z
+	public final fun isSubscribed ()Z
+}
+
+public final class com/logan/flowbus/core/EventSubscriptionKt {
+	public static final synthetic fun awaitAllSubscribed ([Lcom/logan/flowbus/core/EventSubscription;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static final fun observe (Lcom/logan/flowbus/core/EventSource;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;)Lcom/logan/flowbus/core/EventSubscription;
+	public static synthetic fun observe$default (Lcom/logan/flowbus/core/EventSource;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/logan/flowbus/core/EventSubscription;
+	public static final synthetic fun observeWhile (Lcom/logan/flowbus/core/EventSource;Lkotlinx/coroutines/CoroutineScope;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;)Lcom/logan/flowbus/core/EventSubscription;
+}
+
+public final class com/logan/flowbus/core/Events {
+	public static final fun event (Ljava/lang/String;Ljava/lang/Class;)Lcom/logan/flowbus/core/EventSpec;
+	public static final fun event (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;)Lcom/logan/flowbus/core/EventSpec;
+	public static final fun event (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;)Lcom/logan/flowbus/core/EventSpec;
+	public static synthetic fun event$default (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;ILjava/lang/Object;)Lcom/logan/flowbus/core/EventSpec;
+	public static final fun replay (Ljava/lang/String;Ljava/lang/Class;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun replay (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun replay (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun replay (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun replay (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;Ljava/lang/Long;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static synthetic fun replay$default (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;Ljava/lang/Long;ILjava/lang/Object;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun replayEvent-BAu0izY (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;Lkotlin/time/Duration;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static synthetic fun replayEvent-BAu0izY$default (Ljava/lang/String;Ljava/lang/Class;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;Lkotlin/time/Duration;ILjava/lang/Object;)Lcom/logan/flowbus/core/ReplayEventSpec;
+	public static final fun signal (Ljava/lang/String;)Lcom/logan/flowbus/core/SignalSpec;
+	public static final fun signal (Ljava/lang/String;Ljava/lang/Integer;)Lcom/logan/flowbus/core/SignalSpec;
+	public static final fun signal (Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;)Lcom/logan/flowbus/core/SignalSpec;
+	public static synthetic fun signal$default (Ljava/lang/String;Ljava/lang/Integer;Lkotlinx/coroutines/channels/BufferOverflow;ILjava/lang/Object;)Lcom/logan/flowbus/core/SignalSpec;
+}
+
 public abstract interface annotation class com/logan/flowbus/core/ExperimentalFlowBusApi : java/lang/annotation/Annotation {
 }
 
-public final class com/logan/flowbus/core/FlowBus {
+public final class com/logan/flowbus/core/FlowBus : com/logan/flowbus/core/EventBus {
+	public static final field Companion Lcom/logan/flowbus/core/FlowBus$Companion;
 	public fun <init> ()V
 	public fun <init> (Lcom/logan/flowbus/core/FlowBusConfig;)V
 	public synthetic fun <init> (Lcom/logan/flowbus/core/FlowBusConfig;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -178,7 +267,11 @@ public final class com/logan/flowbus/core/FlowBus {
 	public final fun emitSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public synthetic fun get (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public final fun getConfig ()Lcom/logan/flowbus/core/FlowBusConfig;
+	public static final fun global ()Lcom/logan/flowbus/core/FlowBus;
 	public final fun inspect ()Lcom/logan/flowbus/core/FlowBusSnapshot;
 	public final fun inspectChannel (Lcom/logan/flowbus/core/EventKey;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
 	public final fun inspectScope (Ljava/lang/String;)Lcom/logan/flowbus/core/FlowBusScopeSnapshot;
@@ -190,18 +283,27 @@ public final class com/logan/flowbus/core/FlowBus {
 	public final fun openScope (Ljava/lang/String;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/Job;)Lcom/logan/flowbus/core/FlowBusScope;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V
 	public final fun removeScope (Lcom/logan/flowbus/core/FlowBusOwner;)V
 	public final fun removeScope (Ljava/lang/String;)V
 	public final fun removeSticky (Lcom/logan/flowbus/core/EventKey;)V
+	public final fun scope (Ljava/lang/String;)Lcom/logan/flowbus/core/ScopedFlowBus;
 	public final fun scoped (Lcom/logan/flowbus/core/FlowBusOwner;)Lcom/logan/flowbus/core/ScopedFlowBus;
 	public final fun scoped (Ljava/lang/String;)Lcom/logan/flowbus/core/ScopedFlowBus;
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public fun stream (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public fun stream (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public fun stream (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public final fun tryPostResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public final fun tryPostStickyResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
+}
+
+public final class com/logan/flowbus/core/FlowBus$Companion {
+	public final fun global ()Lcom/logan/flowbus/core/FlowBus;
 }
 
 public final class com/logan/flowbus/core/FlowBusChannelConfig {
@@ -554,7 +656,7 @@ public final class com/logan/flowbus/core/FlowBusPostOutcome : java/lang/Enum {
 	public static fun values ()[Lcom/logan/flowbus/core/FlowBusPostOutcome;
 }
 
-public final class com/logan/flowbus/core/FlowBusPostResult {
+public final class com/logan/flowbus/core/FlowBusPostResult : com/logan/flowbus/core/PublishResult {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZZLcom/logan/flowbus/core/FlowBusPostOutcome;IILkotlinx/coroutines/channels/BufferOverflow;)V
 	public final fun component1 ()Ljava/lang/String;
 	public final fun component2 ()Ljava/lang/String;
@@ -567,19 +669,22 @@ public final class com/logan/flowbus/core/FlowBusPostResult {
 	public final fun copy (Ljava/lang/String;Ljava/lang/String;ZZLcom/logan/flowbus/core/FlowBusPostOutcome;IILkotlinx/coroutines/channels/BufferOverflow;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public static synthetic fun copy$default (Lcom/logan/flowbus/core/FlowBusPostResult;Ljava/lang/String;Ljava/lang/String;ZZLcom/logan/flowbus/core/FlowBusPostOutcome;IILkotlinx/coroutines/channels/BufferOverflow;ILjava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public fun equals (Ljava/lang/Object;)Z
-	public final fun getAccepted ()Z
+	public fun getAccepted ()Z
 	public final fun getEventName ()Ljava/lang/String;
 	public final fun getOutcome ()Lcom/logan/flowbus/core/FlowBusPostOutcome;
-	public final fun getOverflowPolicy ()Lkotlinx/coroutines/channels/BufferOverflow;
+	public fun getOverflowPolicy ()Lkotlinx/coroutines/channels/BufferOverflow;
+	public fun getRejectionReason ()Lcom/logan/flowbus/core/FlowBusPostOutcome;
+	public fun getReplayCount ()I
 	public final fun getScopeName ()Ljava/lang/String;
 	public final fun getStickyReplayCount ()I
+	public fun getSubscriberCount ()I
 	public final fun getSubscriptionCount ()I
 	public fun hashCode ()I
 	public final fun isSticky ()Z
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/logan/flowbus/core/FlowBusScope : com/logan/flowbus/core/FlowBusOwner, java/lang/AutoCloseable {
+public final class com/logan/flowbus/core/FlowBusScope : com/logan/flowbus/core/EventBus, com/logan/flowbus/core/FlowBusOwner, java/lang/AutoCloseable {
 	public final fun bindTo (Lkotlinx/coroutines/CoroutineScope;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun bindTo (Lkotlinx/coroutines/Job;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun clearSticky (Lcom/logan/flowbus/core/EventKey;)V
@@ -603,16 +708,23 @@ public final class com/logan/flowbus/core/FlowBusScope : com/logan/flowbus/core/
 	public final fun emitSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public synthetic fun get (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public fun getBusScopeName ()Ljava/lang/String;
 	public final fun getScopeName ()Ljava/lang/String;
 	public final fun inspectChannel (Lcom/logan/flowbus/core/EventKey;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
 	public final fun isClosed ()Z
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V
 	public final fun removeSticky (Lcom/logan/flowbus/core/EventKey;)V
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public fun stream (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public fun stream (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public fun stream (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public final fun tryClose (J)Lcom/logan/flowbus/core/FlowBusCloseResult;
 	public final fun tryPostResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public final fun tryPostStickyResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
@@ -663,7 +775,41 @@ public final class com/logan/flowbus/core/NamedFlowBusOwner : com/logan/flowbus/
 	public fun toString ()Ljava/lang/String;
 }
 
-public final class com/logan/flowbus/core/ScopedFlowBus {
+public abstract interface class com/logan/flowbus/core/PublishResult {
+	public abstract fun getAccepted ()Z
+	public abstract fun getOverflowPolicy ()Lkotlinx/coroutines/channels/BufferOverflow;
+	public abstract fun getRejectionReason ()Lcom/logan/flowbus/core/FlowBusPostOutcome;
+	public abstract fun getReplayCount ()I
+	public abstract fun getSubscriberCount ()I
+}
+
+public abstract interface class com/logan/flowbus/core/ReplayEventSource : com/logan/flowbus/core/EventSource {
+	public abstract fun peekLatest ()Ljava/lang/Object;
+	public abstract fun replayCache ()Ljava/util/List;
+	public abstract fun withReplay (Lcom/logan/flowbus/core/ReplayMode;)Lcom/logan/flowbus/core/EventSource;
+}
+
+public final class com/logan/flowbus/core/ReplayEventSpec : com/logan/flowbus/core/EventSpec {
+	public final fun getReplay ()Ljava/lang/Integer;
+	public final fun getTtl-FghU774 ()Lkotlin/time/Duration;
+}
+
+public abstract interface class com/logan/flowbus/core/ReplayEventStream : com/logan/flowbus/core/EventStream, com/logan/flowbus/core/ReplayEventSource {
+	public abstract fun asSource ()Lcom/logan/flowbus/core/ReplayEventSource;
+	public abstract fun clearReplay ()V
+	public abstract fun consumeLatest ()Ljava/lang/Object;
+}
+
+public final class com/logan/flowbus/core/ReplayMode : java/lang/Enum {
+	public static final field ALL Lcom/logan/flowbus/core/ReplayMode;
+	public static final field LATEST Lcom/logan/flowbus/core/ReplayMode;
+	public static final field NONE Lcom/logan/flowbus/core/ReplayMode;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public static fun valueOf (Ljava/lang/String;)Lcom/logan/flowbus/core/ReplayMode;
+	public static fun values ()[Lcom/logan/flowbus/core/ReplayMode;
+}
+
+public final class com/logan/flowbus/core/ScopedFlowBus : com/logan/flowbus/core/EventBus {
 	public final fun clearSticky (Lcom/logan/flowbus/core/EventKey;)V
 	public final fun collect (Lcom/logan/flowbus/core/EventKey;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun collect$default (Lcom/logan/flowbus/core/ScopedFlowBus;Lcom/logan/flowbus/core/EventKey;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -683,8 +829,12 @@ public final class com/logan/flowbus/core/ScopedFlowBus {
 	public final fun emitSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public synthetic fun get (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public synthetic fun get (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public final fun getScopeName ()Ljava/lang/String;
 	public final fun inspectChannel (Lcom/logan/flowbus/core/EventKey;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V
@@ -692,7 +842,23 @@ public final class com/logan/flowbus/core/ScopedFlowBus {
 	public final fun removeSticky (Lcom/logan/flowbus/core/EventKey;)V
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;)Lkotlinx/coroutines/flow/Flow;
 	public final fun stickyFlow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
+	public fun stream (Lcom/logan/flowbus/core/EventSpec;)Lcom/logan/flowbus/core/EventStream;
+	public fun stream (Lcom/logan/flowbus/core/ReplayEventSpec;)Lcom/logan/flowbus/core/ReplayEventStream;
+	public fun stream (Lcom/logan/flowbus/core/SignalSpec;)Lcom/logan/flowbus/core/SignalStream;
 	public final fun tryPostResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
 	public final fun tryPostStickyResult (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Lcom/logan/flowbus/core/FlowBusPostResult;
+}
+
+public final class com/logan/flowbus/core/SignalSpec : com/logan/flowbus/core/EventSpec {
+}
+
+public abstract interface class com/logan/flowbus/core/SignalStream : com/logan/flowbus/core/EventStream {
+	public abstract synthetic fun emit (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun tryPublish ()Lcom/logan/flowbus/core/PublishResult;
+}
+
+public final class com/logan/flowbus/core/SignalStream$DefaultImpls {
+	public static synthetic fun emit (Lcom/logan/flowbus/core/SignalStream;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static fun tryPublish (Lcom/logan/flowbus/core/SignalStream;)Lcom/logan/flowbus/core/PublishResult;
 }
 

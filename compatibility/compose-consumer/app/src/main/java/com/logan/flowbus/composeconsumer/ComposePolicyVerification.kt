@@ -139,8 +139,6 @@ internal fun ComposePolicyVerification(runId: String) {
         val key = eventKey<PolicyProbe>("consumer.policy")
         val sessions = mutableListOf<PolicyComposition>()
         val diagnostics = mutableListOf<ConsumerDiagnostics>()
-        val suspendGate = CompletableDeferred<Unit>()
-        val workerGate = CountDownLatch(1)
         var step = "default-subscription"
 
         fun passed(name: String) {
@@ -414,7 +412,9 @@ internal fun ComposePolicyVerification(runId: String) {
                 ended(cancellationDiagnostics, 2)
                 passed("cancellation-bypasses-error-handler")
 
-                suspend fun nonCooperative(blockingWorker: Boolean) {
+                suspend fun nonCooperative(blockingWorker: Boolean, injectedFailure: IllegalStateException? = null) {
+                    val suspendGate = CompletableDeferred<Unit>()
+                    val workerGate = CountDownLatch(1)
                     val logger = PolicyLogger()
                     val errors = mutableListOf<Throwable>()
                     val source = FlowBus(FlowBusConfig(logger = logger,
@@ -452,33 +452,57 @@ internal fun ComposePolicyVerification(runId: String) {
                             activeCallbacks--
                         }
                     }
-                    subscribers(source, 1)
-                    check(source.postSticky(key, holding))
-                    val job = originalJob.await()
-                    composition.owner.registry.currentState = Lifecycle.State.CREATED
-                    while (!job.isCancelled) withFrameNanos { }
-                    composition.owner.registry.currentState = Lifecycle.State.RESUMED
-                    check(source.inspect().root.events.single { it.eventName == key.name }.subscriptionCount == 1)
-                    check(source.postSticky(key, next))
-                    check(!job.isCompleted && !holding.finished.isCompleted && !next.entered.isCompleted)
-                    check(!workFinished.isCompleted)
-                    check(recorder.started().size == 1 && recorder.ended().isEmpty()) {
-                        "Cancellation request must not report the held callback as finished"
+                    try {
+                        subscribers(source, 1)
+                        check(source.postSticky(key, holding))
+                        val job = originalJob.await()
+                        if (injectedFailure != null) throw injectedFailure
+                        composition.owner.registry.currentState = Lifecycle.State.CREATED
+                        while (!job.isCancelled) withFrameNanos { }
+                        composition.owner.registry.currentState = Lifecycle.State.RESUMED
+                        check(source.inspect().root.events.single { it.eventName == key.name }.subscriptionCount == 1)
+                        check(source.postSticky(key, next))
+                        check(!job.isCompleted && !holding.finished.isCompleted && !next.entered.isCompleted)
+                        check(!workFinished.isCompleted)
+                        check(recorder.started().size == 1 && recorder.ended().isEmpty()) {
+                            "Cancellation request must not report the held callback as finished"
+                        }
+                        // 取消请求已到达，但工作只在显式释放后才能结束。
+                        if (blockingWorker) workerGate.countDown() else suspendGate.complete(Unit)
+                        workFinished.await()
+                        holding.finished.await()
+                        next.entered.await()
+                        next.finished.await()
+                        ended(recorder, 1)
+                        check(recorder.started().size == 2)
+                        check(recorder.ended().single().subscriptionId == recorder.started().first().subscriptionId)
+                        check(recorder.ended().single().reason == FlowBusDiagnosticEndReason.Cancelled)
+                        check(recorder.failures().isEmpty())
+                        check(logger.warnings.isEmpty() && errors.isEmpty() && !composition.failure.isCompleted)
+                    } finally {
+                        // 在退出 withTimeout 前释放，否则父任务等待子协程，外层 finally 无法进入。
+                        suspendGate.complete(Unit)
+                        workerGate.countDown()
+                        withContext(NonCancellable) {
+                            composition.close()
+                            if (originalJob.isCompleted) {
+                                check(originalJob.await().isCompleted && holding.finished.isCompleted)
+                                check(workFinished.isCompleted && activeCallbacks == 0)
+                            }
+                        }
                     }
-                    // 取消请求已到达，但工作只在显式释放后才能结束。
-                    if (blockingWorker) workerGate.countDown() else suspendGate.complete(Unit)
-                    workFinished.await()
-                    holding.finished.await()
-                    next.entered.await()
-                    next.finished.await()
-                    ended(recorder, 1)
-                    check(recorder.started().size == 2)
-                    check(recorder.ended().single().subscriptionId == recorder.started().first().subscriptionId)
-                    check(recorder.ended().single().reason == FlowBusDiagnosticEndReason.Cancelled)
-                    check(recorder.failures().isEmpty())
-                    check(logger.warnings.isEmpty() && errors.isEmpty() && !composition.failure.isCompleted)
-                    composition.close()
                     ended(recorder, 2)
+                }
+                // 两种非协作等待均须在释放前失败后完成清理，并保留原始异常。
+                for (blockingWorker in listOf(false, true)) {
+                    val expected = IllegalStateException("Injected failure before gate release: blocking=$blockingWorker")
+                    val observed = try {
+                        nonCooperative(blockingWorker, injectedFailure = expected)
+                        null
+                    } catch (error: IllegalStateException) {
+                        error
+                    }
+                    check(observed === expected)
                 }
                 nonCooperative(blockingWorker = false)
                 passed("noncancellable-restart-waits-for-callback")
@@ -495,8 +519,6 @@ internal fun ComposePolicyVerification(runId: String) {
             status = "FAIL runId=$runId phase=${phases.lastOrNull()} step=$step"
             Log.e("FlowBusComposePolicy", status, error)
         } finally {
-            suspendGate.complete(Unit)
-            workerGate.countDown()
             withContext(NonCancellable) { sessions.forEach { it.close() } }
             diagnostics.forEach { it.close() }
         }

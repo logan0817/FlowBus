@@ -2,118 +2,85 @@ package com.logan.flowbusapp
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.logan.flowbus.collectEvent
-import com.logan.flowbus.eventFlow
-import com.logan.flowbus.postEvent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.logan.flowbus.core.FlowBus
+import com.logan.flowbus.core.awaitAllSubscribed
+import com.logan.flowbus.core.event
+import com.logan.flowbus.observe
 import com.logan.flowbusapp.databinding.ActivityGlobalCaseBinding
 import com.logan.flowbusapp.event.GlobalEvent
 import java.text.SimpleDateFormat
-import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
 
 class GlobalCaseActivity : AppCompatActivity() {
-
-    private data class GlobalCaseUiState(
-        val resultState: String,
-        val latestSource: String,
-        val sendTrace: String,
-        val receiveTrace: String
-    )
-
-    private var _binding: ActivityGlobalCaseBinding? = null
-    private val binding get() = _binding!!
-
-    private lateinit var uiState: GlobalCaseUiState
+    private val login = FlowBus.global[event<GlobalEvent>("auth.login")]
+    private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        _binding = ActivityGlobalCaseBinding.inflate(layoutInflater)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(binding.root)
-        uiState = createInitialState()
-        setupInsets()
-        render(uiState)
-        setListeners()
-        subscribeGlobalEvents()
-    }
+        val binding = ActivityGlobalCaseBinding.inflate(layoutInflater)
+        showDemo(binding.root, R.string.demo_global)
+        with(binding) {
+            tvGlobalCaseResult.setText(R.string.global_case_result_waiting)
+            tvGlobalCaseSource.setText(R.string.global_case_source_waiting)
+            tvGlobalCaseSendTrace.setText(R.string.global_case_send_trace_waiting)
+            tvGlobalCaseReceiveTrace.setText(R.string.global_case_receive_trace_waiting)
+            tvInboxTrace.setText(R.string.inbox_wait)
+            btnSendGlobalRefresh.isEnabled = false
 
-    private fun setupInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.toolbar.updatePadding(top = insets.top)
-            binding.scrollGlobalCaseContent.updatePadding(bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.global_case_title)
-    }
-
-    private fun setListeners() {
-        binding.btnSendGlobalRefresh.setOnClickListener {
-            runGlobalCase()
-        }
-    }
-
-    private fun subscribeGlobalEvents() {
-        collectEvent(eventFlow<GlobalEvent>()) { event ->
-            if (event.message != globalTriggerSource()) {
-                return@collectEvent
+            // 一次点击对应一个事件实例。连续点击时只呈现最近一次发送的两份回执。
+            var latest: GlobalEvent? = null
+            var profileUpdated = false
+            var inboxUpdated = false
+            fun updateStatus() {
+                if (profileUpdated && inboxUpdated) tvGlobalCaseResult.setText(R.string.global_case_result_done)
             }
-            uiState = uiState.copy(
-                resultState = getString(R.string.global_case_result_done),
-                latestSource = getString(R.string.global_case_source_value, event.message),
-                receiveTrace = withTimestamp(getString(R.string.global_case_receive_trace_done))
-            )
-            render(uiState)
+            val profile = login.asSource().observe(this@GlobalCaseActivity) { event ->
+                if (event !== latest) return@observe
+                tvGlobalCaseReceiveTrace.text = timestamp(getString(R.string.global_case_receive_trace_done))
+                profileUpdated = true
+                updateStatus()
+            }
+            val inbox = login.asSource().observe(this@GlobalCaseActivity) { event ->
+                if (event !== latest) return@observe
+                tvInboxTrace.text = timestamp(getString(R.string.inbox_done))
+                inboxUpdated = true
+                updateStatus()
+            }
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    awaitAllSubscribed(profile, inbox)
+                    btnSendGlobalRefresh.isEnabled = true
+                    try {
+                        awaitCancellation()
+                    } finally {
+                        btnSendGlobalRefresh.isEnabled = false
+                    }
+                }
+            }
+            btnSendGlobalRefresh.setOnClickListener {
+                val source = getString(R.string.global_case_trigger_source)
+                val event = GlobalEvent(source)
+                latest = event
+                profileUpdated = false
+                inboxUpdated = false
+                tvGlobalCaseResult.setText(R.string.global_case_result_sending)
+                tvGlobalCaseSource.text = getString(R.string.global_case_source_value, source)
+                tvGlobalCaseSendTrace.text = timestamp(getString(R.string.global_case_send_trace_done, source))
+                tvGlobalCaseReceiveTrace.setText(R.string.global_case_receive_trace_waiting)
+                tvInboxTrace.setText(R.string.inbox_wait)
+                if (!login.tryPublish(event).accepted) {
+                    tvGlobalCaseResult.setText(R.string.live_reject)
+                    tvGlobalCaseSendTrace.setText(R.string.live_reject)
+                }
+            }
         }
     }
 
-    private fun runGlobalCase() {
-        val source = globalTriggerSource()
-        uiState = uiState.copy(
-            resultState = getString(R.string.global_case_result_sending),
-            latestSource = getString(R.string.global_case_source_value, source),
-            sendTrace = withTimestamp(getString(R.string.global_case_send_trace_done, source)),
-            receiveTrace = getString(R.string.global_case_receive_trace_waiting)
-        )
-        render(uiState)
-        postEvent(GlobalEvent(source))
-    }
-
-    private fun createInitialState(): GlobalCaseUiState {
-        return GlobalCaseUiState(
-            resultState = getString(R.string.global_case_result_waiting),
-            latestSource = getString(R.string.global_case_source_waiting),
-            sendTrace = getString(R.string.global_case_send_trace_waiting),
-            receiveTrace = getString(R.string.global_case_receive_trace_waiting)
-        )
-    }
-
-    private fun render(state: GlobalCaseUiState) {
-        binding.tvGlobalCaseResult.text = state.resultState
-        binding.tvGlobalCaseSource.text = state.latestSource
-        binding.tvGlobalCaseSendTrace.text = state.sendTrace
-        binding.tvGlobalCaseReceiveTrace.text = state.receiveTrace
-    }
-
-    private fun globalTriggerSource(): String {
-        return getString(R.string.global_case_trigger_source)
-    }
-
-    private fun withTimestamp(message: String): String {
-        return "${getCurrentTime()} $message"
-    }
-
-    private fun getCurrentTime(): String {
-        return SimpleDateFormat("HH:mm:ss.SSS", Locale.getDefault()).format(Calendar.getInstance().time)
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        _binding = null
-    }
+    private fun timestamp(message: String) = "${clock.format(Date())}  $message"
 }

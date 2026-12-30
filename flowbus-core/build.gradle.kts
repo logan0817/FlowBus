@@ -29,6 +29,12 @@ tasks.withType<KotlinCompile>().configureEach {
     }
 }
 
+// 让相同输入生成的主包、源码包和 Dokka 文档包可按摘要复核。
+tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+    isPreserveFileTimestamps = false
+    isReproducibleFileOrder = true
+}
+
 dependencies {
     api(libs.kotlinx.coroutines.core)
 
@@ -73,20 +79,6 @@ mavenPublishing {
         description.set("Platform-neutral FlowBus core built on Kotlin Coroutines and Flow.")
         inceptionYear.set("2026")
         url.set(metadataProperty("POM_URL"))
-        licenses {
-            license {
-                name.set(metadataProperty("POM_LICENSE_NAME"))
-                url.set(metadataProperty("POM_LICENSE_URL"))
-                distribution.set("repo")
-            }
-        }
-        developers {
-            developer {
-                id.set(metadataProperty("POM_DEVELOPER_ID"))
-                name.set(metadataProperty("POM_DEVELOPER_NAME"))
-                email.set(metadataProperty("POM_DEVELOPER_EMAIL"))
-            }
-        }
         scm {
             url.set(metadataProperty("POM_SCM_URL"))
             connection.set(metadataProperty("POM_SCM_CONNECTION"))

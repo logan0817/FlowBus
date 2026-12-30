@@ -2,6 +2,8 @@
 
 # FlowBus Android
 
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+
 `library-android` 是 FlowBus 的 Android 适配模块。
 
 Gradle 模块目录名是 `library-android`，对外发布的依赖坐标是：
@@ -456,6 +458,23 @@ val channelEvent = sessionReadyChannel.consumeStickyLatest()
 这类 API 只读取当前 sticky replay 中的最新值，然后清掉 replay 缓存。它不消费普通事件，也不会阻止其他线程后续写入新的 sticky 值，因此不适合替代 `StateFlow` 做长期状态。
 
 <a id="事件类型怎么设计最容易读也最不容易出错"></a>
+
+<a id="sticky-peek"></a>
+
+### 不清空缓存地读取最近值（未发布）
+
+当前开发源码新增以下入口，公开 1.4.0 尚不包含：
+
+```kotlin
+val latest = peekStickyLatestEvent<SessionReadyEvent>()
+val ownerLatest = peekStickyLatestEvent<SessionReadyEvent>(owner = requireActivity())
+val channelLatest = sessionReadyChannel.peekStickyLatest()
+val ownerChannelLatest = sessionReadyChannel.peekStickyLatestFrom(requireActivity())
+```
+
+无缓存返回 `null`，读取不订阅、不清空任何 replay，也不为未知通道绑定类型或配置；后来的 sticky 订阅仍可收到原有历史。Java 使用 `FlowBusJava.peekStickyLatest(channel)` / `peekStickyLatestFrom(owner, channel)`；持有 `FlowEventBus` 时使用 `peekStickyLatestEvent(eventName, valueType)`。owner 入口须在主线程调用。
+
+与现有 Android 查询入口一致，首次获取来源可创建 `FlowEventBus`，因此先完成 `FlowBusAndroid.configure`。这与 core 的 `DefaultFlowBus.peekStickyLatest` 不触发初始化有所不同。结果只是瞬时快照，不保证之后仍存在；需要读取并清空时继续使用 `consumeStickyLatestEvent`。普通事件和零 replay 通道返回 `null`，类型冲突明确失败。更多边界见 [core 读取契约](../flowbus-core/README.md#sticky-peek)。
 
 ## 事件建模
 

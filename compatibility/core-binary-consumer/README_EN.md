@@ -1,8 +1,8 @@
-# Core 1.0.7 / 1.1.0 / 1.2.0 / 1.3.0 / 1.3.1 binary consumer regression
+# Core 1.0.7 / 1.1.0 / 1.2.0 / 1.3.0 / 1.3.1 / 1.4.0 binary consumer regression
 
 [中文](README.md)
 
-The fixture compiles Kotlin and Java consumers against a selected original Maven Central core JAR, then runs the same compiled classes against original and candidate JARs. Baselines are 1.0.7 (default), 1.1.0, 1.2.0, 1.3.0, and 1.3.1. This complements recompilation against the candidate by exercising existing inline, default-argument, and direct Java JVM references. Current sources are the **published 1.4.0**; the stable public release is **1.4.0**. This entry verifies isolated local candidates by default and does not replace public dependency verification.
+The fixture compiles Kotlin and Java consumers against a selected original Maven Central core JAR, then runs the same compiled classes in three separate JVMs with the original JAR, the candidate, and the original again. Baselines are 1.0.7 (default), 1.1.0, 1.2.0, 1.3.0, 1.3.1 and 1.4.0. This complements recompilation against the candidate by exercising existing inline, default-argument, and direct Java JVM references. Development sources use **2.0.0**; the stable public release is **1.4.0**. This entry verifies isolated local candidates by default and does not replace public dependency verification.
 
 ## Run
 
@@ -24,7 +24,7 @@ python3 -B -m unittest discover -s compatibility/core-binary-consumer -p '*_test
 
 By default the task publishes the current source candidate to the selected local repository, without remote publication. `-Pflowbus.verification.reuseCandidate=true` instead checks/reuses a sealed candidate. The selected original version resolves non-transitively from Central, defaulting to io.github.logan0817:flowbus-core:1.0.7. Candidate execution uses an absolute JAR path; local artifacts must never be used as the published baseline.
 
-The generated build/maven-local-binary-core-consumer compiles only against the original core, baseline stdlib, and Coroutines. Candidate execution removes the original core from its classpath. Both executions verify the actual FlowBus codeSource. JAR hashes must differ, and consumer class hashes must remain unchanged across execution. A failed runtime verification does not retain an earlier successful runtime report.
+The generated build/maven-local-binary-core-consumer compiles only against the original core, baseline stdlib, and Coroutines. Candidate execution removes the original core from its classpath. Each process verifies the actual FlowBus codeSource. The two JARs must have distinct hashes. Both JARs and all consumer classes must remain unchanged. The report includes `rollbackRun` only after the third process succeeds. Applications using 2.0 APIs must also restore their call sites, rebuild and restart. A failed runtime verification does not retain an earlier successful runtime report.
 
 ## Coverage and evidence
 
@@ -91,3 +91,7 @@ python3 -B compatibility/core-binary-consumer/verify_symbols.py \
 ```
 
 CI separately downloads original 1.3.1 Android/Compose AARs from `repo.maven.apache.org`, validates their pinned hashes, and checks candidate symbols against their respective snapshots. Reports are `build/android-1.3.1-jvm-symbol-verification.json` and `build/compose-1.3.1-jvm-symbol-verification.json`. Static checks do not establish that an APK executed original-1.3.1-compiled Android/Composable bytecode; device fixtures still preserve their original 1.1.0 / 1.3.0 compilation sources.
+
+## 1.4.0
+
+The 1.4.0 fixture runs the earlier calls and adds diagnostic registration, publication and close checks. Its three API snapshots come from tag v1.4.0. Select the original JAR with `-Pflowbus.consumer.baselineVersion=1.4.0`.

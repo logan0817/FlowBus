@@ -11,8 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.resetMain
@@ -37,8 +35,8 @@ class OnEventSuspendingTest {
             try { awaitCancellation() } finally { cancelled.complete(Unit) }
         }
         try {
-            val flow = channel.flow() as MutableSharedFlow<Int>
-            withTimeout(1_000) { flow.subscriptionCount.first { it > 0 } }
+            val stream = GlobalViewModelStore.eventBus.stream(com.logan.flowbus.core.event<Int>(channel.name))
+            withTimeout(1_000) { while (stream.inspect()?.normalSubscriptionCount != 1) kotlinx.coroutines.yield() }
             channel.tryPost(1)
             withTimeout(1_000) { started.await() }
             channel.tryPost(2)
@@ -67,8 +65,8 @@ class OnEventSuspendingTest {
             received.complete(value)
         }
         try {
-            val flow = eventFlowFrom<Int>(owner, eventName = name) as MutableSharedFlow<Int>
-            withTimeout(1_000) { flow.subscriptionCount.first { it > 0 } }
+            val stream = owner.eventBus.stream(com.logan.flowbus.core.event<Int>(name))
+            withTimeout(1_000) { while (stream.inspect()?.normalSubscriptionCount != 1) kotlinx.coroutines.yield() }
             postEvent(99, eventName = name)
             postEventTo(owner, 1, eventName = name)
             postEventTo(owner, 2, eventName = name)

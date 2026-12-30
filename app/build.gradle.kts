@@ -26,6 +26,10 @@ android {
     }
     buildFeatures {
         viewBinding = true
+        compose = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = libs.versions.compose.compiler.get()
     }
     testOptions {
         animationsDisabled = true
@@ -80,7 +84,8 @@ tasks.withType<KotlinCompile>().configureEach {
 
 dependencies {
     implementation(projects.libraryAndroid)
-//    implementation(libs.flowbus)
+    implementation(projects.libraryCompose)
+    implementation(libs.compose.ui)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity)

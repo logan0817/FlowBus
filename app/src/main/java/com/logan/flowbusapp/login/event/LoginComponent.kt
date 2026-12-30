@@ -1,41 +1,64 @@
 package com.logan.flowbusapp.login.event
 
-import com.logan.flowbus.onEvent
-import com.logan.flowbus.postScopedEvent
-import com.logan.flowbusapp.R
-import com.logan.flowbusapp.login.LoginActivity
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.logan.flowbus.core.FlowBus
+import com.logan.flowbus.core.awaitAllSubscribed
+import com.logan.flowbus.core.event
+import com.logan.flowbus.core.observe
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
-class LoginComponent {
+internal enum class LoginStage { STARTING, IDLE, REGISTERING, SIGNING_IN, SIGNED_IN, INVALID_LOGIN, INVALID_REGISTER }
+internal data class LoginState(
+    val stage: LoginStage,
+    val registered: Boolean = false,
+    val account: String = ""
+) {
+    val busy get() = stage == LoginStage.REGISTERING || stage == LoginStage.SIGNING_IN
+}
 
-    /**
-     * 演示局部 owner 事件：登录请求只在当前 LoginActivity 对应的总线里流动。
-     */
-    fun login(activity: LoginActivity, userName: String) = with(activity) {
-        showLoading()
-        printLog(getString(R.string.login_requesting))
-        // 示例只传递非敏感的完成通知；真实密码、token 等敏感值不要进入事件总线 payload。
-        postScopedEvent(LoginEvent(userName), delayMillis = 1200)
+/** 每个页面实例拥有自己的登录流程。页面重建后只恢复显示，不重复发起请求。 */
+class LoginComponent : ViewModel() {
+    private val session = FlowBus().openScope("login", closeWhen = viewModelScope)
+    private val registered = session[event<RegisterEvent>("auth.registered")]
+    private val signedIn = session[event<LoginEvent>("auth.signedIn")]
+    private val state = MutableStateFlow(LoginState(LoginStage.STARTING))
+    internal val uiState = state.asStateFlow()
+
+    init {
+        val registration = registered.observe(viewModelScope) { event ->
+            signIn(event.userName, afterRegistration = true)
+        }
+        val login = signedIn.observe(viewModelScope) { event ->
+            state.value = state.value.copy(stage = LoginStage.SIGNED_IN, account = event.userName)
+        }
+        viewModelScope.launch {
+            awaitAllSubscribed(registration, login)
+            state.value = LoginState(LoginStage.IDLE)
+        }
     }
 
-    /**
-     * 演示注册成功后，再通过同一局部总线继续触发登录事件。
-     */
-    fun registerAndLogin(activity: LoginActivity, userName: String) = with(activity) {
-        showLoading()
-        printLog(getString(R.string.register_requesting))
-        postScopedEvent(RegisterEvent(userName), delayMillis = 1200)
+    fun submit(account: String, hasPassword: Boolean, register: Boolean) {
+        if (state.value.busy || state.value.stage == LoginStage.STARTING) return
+        if (account.isBlank() || !hasPassword) {
+            state.value = LoginState(if (register) LoginStage.INVALID_REGISTER else LoginStage.INVALID_LOGIN)
+            return
+        }
+        viewModelScope.launch {
+            if (register) {
+                state.value = LoginState(LoginStage.REGISTERING)
+                delay(700)
+                registered.emit(RegisterEvent(account))
+            } else signIn(account, afterRegistration = false)
+        }
     }
 
-    fun subscribe(activity: LoginActivity) = with(activity) {
-        onEvent<LoginEvent>(from = this) {
-            printLog("${getString(R.string.login_successful)}: ${it.userName}")
-            hideLoading()
-        }
-
-        onEvent<RegisterEvent>(from = this) {
-            printLog(getString(R.string.register_successful))
-            // 注册成功后，再继续触发登录事件，演示同一 owner 作用域内的事件串联。
-            login(this, it.userName)
-        }
+    private suspend fun signIn(account: String, afterRegistration: Boolean) {
+        state.value = LoginState(LoginStage.SIGNING_IN, registered = afterRegistration)
+        delay(700)
+        signedIn.emit(LoginEvent(account))
     }
 }

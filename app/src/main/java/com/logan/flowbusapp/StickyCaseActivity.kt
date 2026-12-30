@@ -1,17 +1,20 @@
 package com.logan.flowbusapp
 
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.logan.flowbus.collectEvent
-import com.logan.flowbus.postScopedStickyEvent
-import com.logan.flowbus.removeStickyEvent
-import com.logan.flowbus.scopedStickyEventFlow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.logan.flowbus.core.replayEvent
+import com.logan.flowbus.eventBus
+import com.logan.flowbus.observe
 import com.logan.flowbusapp.databinding.ActivityStickyCaseBinding
 import com.logan.flowbusapp.event.ActivityEvent
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 class StickyCaseActivity : AppCompatActivity() {
 
@@ -23,27 +26,33 @@ class StickyCaseActivity : AppCompatActivity() {
     private var _binding: ActivityStickyCaseBinding? = null
     private val binding get() = _binding!!
 
+    private val state by lazy { eventBus[replayEvent<ActivityEvent>("demo.toolbar")] }
+    private val expiry by lazy { eventBus[replayEvent<Long>("demo.expiry", ttl = 10.seconds)] }
     private var awaitingLiveSticky = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         _binding = ActivityStickyCaseBinding.inflate(layoutInflater)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(binding.root)
-        setupInsets()
+        showDemo(binding.root, R.string.demo_sticky)
         renderInitialState()
         setListeners()
         subscribeStickyEvents()
-    }
-
-    private fun setupInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.toolbar) { view, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            view.updatePadding(top = insets.top)
-            WindowInsetsCompat.CONSUMED
+        binding.btnExpiry.setOnClickListener {
+            expiry.tryPublish(SystemClock.elapsedRealtime())
         }
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.sticky_case_title)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                if (expiry.peekLatest() == null) binding.tvExpiry.setText(R.string.expiry_empty)
+                expiry.flow().collectLatest { start ->
+                    while (expiry.peekLatest() == start) {
+                        val remaining = (10_000L - (SystemClock.elapsedRealtime() - start)).coerceAtLeast(1)
+                        binding.tvExpiry.text = getString(R.string.expiry_valid, (remaining + 999) / 1000)
+                        delay((remaining - 1) % 1000 + 1)
+                    }
+                    if (expiry.peekLatest() == null) binding.tvExpiry.setText(R.string.expiry_end)
+                }
+            }
+        }
     }
 
     private fun renderInitialState() {
@@ -53,7 +62,7 @@ class StickyCaseActivity : AppCompatActivity() {
     }
 
     private fun subscribeStickyEvents() {
-        collectEvent(scopedStickyEventFlow<ActivityEvent>()) { event ->
+        state.observe(this) { event ->
             val eventSource = if (awaitingLiveSticky) {
                 StickyEventSource.LIVE
             } else {
@@ -67,14 +76,14 @@ class StickyCaseActivity : AppCompatActivity() {
     private fun setListeners() {
         binding.btnRememberLatestToolbarState.setOnClickListener {
             awaitingLiveSticky = true
-            postScopedStickyEvent(ActivityEvent(getString(R.string.sticky_case_toolbar_ready_message)))
+            state.tryPublish(ActivityEvent(getString(R.string.sticky_case_toolbar_ready_message)))
         }
         binding.btnRecreateStickyCase.setOnClickListener {
             recreate()
         }
         binding.btnClearLatestToolbarState.setOnClickListener {
             awaitingLiveSticky = false
-            removeStickyEvent<ActivityEvent>(owner = this)
+            state.clearReplay()
             renderInitialState()
         }
     }
@@ -103,9 +112,6 @@ class StickyCaseActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        if (isFinishing) {
-            removeStickyEvent<ActivityEvent>(owner = this)
-        }
         _binding = null
         super.onDestroy()
     }

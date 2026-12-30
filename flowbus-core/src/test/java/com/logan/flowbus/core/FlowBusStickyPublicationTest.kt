@@ -37,6 +37,7 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
+import kotlin.time.Duration.Companion.nanoseconds
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FlowBusStickyPublicationTest {
@@ -430,6 +431,75 @@ class FlowBusStickyPublicationTest {
                     fourth.cancel()
                     firstDispatcher.runAll()
                     secondDispatcher.runAll()
+                    third.join()
+                    fourth.join()
+                }
+            } finally {
+                release.complete(Unit)
+                collector.cancelAndJoin()
+            }
+        }
+    }
+
+    @Test
+    fun `ttl follows commit time when producers resume in reverse and clear invalidates pending replay`() = runTest {
+        for (clearBetweenCommits in listOf(false, true)) {
+            val bus = FlowBus()
+            var now = 0L
+            bus.eventStore().nanoTime = { now }
+            val spec = replayEvent<Int>("ttl.reverse", replay = 2, overflow = BufferOverflow.SUSPEND, ttl = 10.nanoseconds)
+            val stream = bus[spec]
+            val key = eventKey<Int>(spec.name)
+            val release = CompletableDeferred<Unit>()
+            val received = mutableListOf<Int>()
+            val collector = launch(start = CoroutineStart.UNDISPATCHED) {
+                stream.collect { value ->
+                    received += value
+                    if (value == 0) release.await()
+                }
+            }
+            val first = PausedDispatcher()
+            val second = PausedDispatcher()
+            try {
+                stream.emit(0)
+                runCurrent()
+                stream.emit(1)
+                stream.emit(2)
+                val third = launch(first, start = CoroutineStart.UNDISPATCHED) { stream.emit(3) }
+                val fourth = launch(second, start = CoroutineStart.UNDISPATCHED) { bus.emitSticky(key, 4) }
+                try {
+                    assertFalse(third.isCompleted || fourth.isCompleted)
+                    now = 100
+                    release.complete(Unit)
+                    runCurrent()
+                    assertEquals((0..4).toList(), received)
+                    assertTrue(stream.replayCache().isEmpty())
+                    second.runAll()
+                    assertTrue(fourth.isCompleted)
+                    assertEquals(listOf(4), stream.replayCache())
+                    if (clearBetweenCommits) stream.clearReplay()
+                    now = 105
+                    first.runAll()
+                    assertTrue(third.isCompleted)
+                    if (clearBetweenCommits) {
+                        assertNull(stream.peekLatest())
+                        assertTrue(stream.replayCache().isEmpty())
+                        stream.tryPublish(5)
+                        assertEquals(listOf(5), stream.replayCache())
+                    } else {
+                        assertEquals(listOf(3, 4), stream.replayCache())
+                        now = 110
+                        assertEquals(3, bus.peekStickyLatest(key))
+                        assertEquals(listOf(3), stream.replayCache())
+                        assertEquals(1, bus.inspect().root.events.single().stickyReplayCount)
+                        now = 115
+                        assertNull(stream.consumeLatest())
+                    }
+                } finally {
+                    third.cancel()
+                    fourth.cancel()
+                    first.runAll()
+                    second.runAll()
                     third.join()
                     fourth.join()
                 }

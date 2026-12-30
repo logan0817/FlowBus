@@ -16,6 +16,10 @@ import com.logan.flowbus.core.FlowBus
  * 混合配置，只要已经创建过任意 [FlowEventBus]，后续 [configure] 就会被拒绝。
  */
 object FlowBusAndroid {
+    /** 显式访问原 Android 全局来源，便于逐个事件迁移。 */
+    @get:JvmStatic
+    val legacyGlobal: FlowBus get() = GlobalViewModelStore.get(FlowEventBus::class.java).bus
+
     @Volatile
     private var flowBusConfigFactory: () -> FlowBusConfig = ::builtInFlowBusConfig
 

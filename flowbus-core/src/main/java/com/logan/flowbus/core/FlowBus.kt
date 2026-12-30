@@ -14,12 +14,23 @@ import java.util.concurrent.ConcurrentHashMap
  * - 根总线（全局事件）
  * - 多个 scoped bus（局部事件）
  *
- * 默认情况下，事件按“事件类型”分发；如果同一个类型需要拆成多个通道，
- * 请显式传入 `eventName`，或改用 [EventChannel] / [EventKey]。
+ * 新代码用 [event]、[signal] 或 [replayEvent] 声明名称和类型，再通过 bus[spec] 获取流。
+ * 旧的按类型收发入口仍可通过 eventName、[EventChannel] 或 [EventKey] 区分同类型事件。
  */
 class FlowBus(
     val config: FlowBusConfig = FlowBusConfig()
-) {
+) : EventBus {
+    companion object {
+        /** 与 DefaultFlowBus 共享。Android 1.x 的全局入口仍然独立。 */
+        @get:JvmStatic
+        @get:JvmName("global")
+        val global: FlowBus get() = DefaultFlowBus.raw()
+    }
+
+    internal fun eventStore() = rootStore
+    /** 共享具名来源，与 [scoped] 相同。要在会话结束时关闭独占句柄，请使用 [openScope]。 */
+    fun scope(name: String): ScopedFlowBus = scoped(name)
+
     init {
         require(config.normalBufferCapacity >= 0) { "normalBufferCapacity must be >= 0" }
         require(config.stickyReplay >= 0) { "stickyReplay must be >= 0" }
@@ -269,6 +280,15 @@ class FlowBus(
     }
 
     /**
+     * 同步读取最近的 sticky replay，不清空缓存、不订阅，也不创建或绑定通道。
+     * 无缓存时返回 null；类型冲突抛 IllegalArgumentException。结果是当前快照，
+     * 读取后其他线程仍可更新或清理缓存；需要读取并清空时使用 [consumeStickyLatest]。
+     */
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        return rootStore.peekStickyLatest(key)
+    }
+
+    /**
      * 返回指定名称对应的 scoped bus。
      *
      * 同名 [scopeName] 会复用同一个 scoped store，直到该 store 被 [removeScope] 或
@@ -281,8 +301,13 @@ class FlowBus(
             storeProvider = ::getScopedStore,
             removeScopeAction = ::removeScope,
             configProvider = { config }
-        ).withChannelInspector { key -> scopedStores[scopeName]?.store?.inspectChannel(key) }
+        ).withStoreLookup(this) { activeScopedStore(scopeName) }
+            .withChannelInspector { key -> activeScopedStore(scopeName)?.inspectChannel(key) }
     }
+
+    // 旧代仍可能有挂起发送。所有按名称的只读查询与新写入遵循相同的代次边界。
+    private fun activeScopedStore(scopeName: String): FlowBusStore? =
+        scopedStores[scopeName]?.takeUnless { it.isClosing }?.store
 
     /**
      * 返回指定 [FlowBusOwner] 对应的 scoped bus。
@@ -413,10 +438,16 @@ class FlowBus(
     }
 
     /**
-     * 移除指定 [FlowBusOwner] 对应 scope 的当前内部 store，并清空其中缓存。
+     * [FlowBusScope] 只关闭本总线登记的同一代句柄，过期或其他总线的句柄无效。
+     * 其他 [FlowBusOwner] 按名称清理。要明确移除同名的新会话，请传入名称。
      */
     fun removeScope(owner: FlowBusOwner) {
-        removeScope(owner.busScopeName)
+        if (owner is FlowBusScope) {
+            // 即使查找后立刻发生同名重建，close 也只会作用于这个句柄。
+            if (openScopes[owner.scopeName] === owner) owner.close()
+        } else {
+            removeScope(owner.busScopeName)
+        }
     }
 
     /** 返回当前总线的只读诊断入口。 */
@@ -440,7 +471,7 @@ class FlowBus(
                     val openScope = openScopes[scopeName]
                     FlowBusScopeSnapshot(
                         scopeName = scopeName,
-                        events = scopedStores[scopeName]?.store?.snapshot().orEmpty(),
+                        events = activeScopedStore(scopeName)?.snapshot().orEmpty(),
                         hasOpenScopeHandle = openScope?.isClosed == false,
                         isClosed = openScope?.isClosed == true
                     )
@@ -456,7 +487,7 @@ class FlowBus(
         return if (scopedStores.containsKey(scopeName) || openScope != null) {
             FlowBusScopeSnapshot(
                 scopeName = scopeName,
-                events = scopedStores[scopeName]?.store?.snapshot().orEmpty(),
+                events = activeScopedStore(scopeName)?.snapshot().orEmpty(),
                 hasOpenScopeHandle = openScope?.isClosed == false,
                 isClosed = openScope?.isClosed == true
             )
@@ -501,7 +532,8 @@ class FlowBus(
             storeProvider = { store },
             removeScopeAction = ::removeScope,
             configProvider = { config }
-        ).withChannelInspector(store::inspectChannel)
+        ).withStoreLookup(store) { store }
+            .withChannelInspector(store::inspectChannel)
     }
 
     private fun closeOpenScope(scopeName: String, scope: FlowBusScope) {

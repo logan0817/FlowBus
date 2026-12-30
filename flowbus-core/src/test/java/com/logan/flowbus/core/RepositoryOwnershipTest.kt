@@ -113,8 +113,7 @@ class RepositoryOwnershipTest {
     fun `release guardrails include api compatibility and device stability checks`() {
         val versionCatalog = File(rootDir, "gradle/libs.versions.toml").readText()
         val rootBuildFile = File(rootDir, "build.gradle.kts").readText()
-        val ciWorkflow = File(rootDir, ".github/workflows/ci.yml").readText() +
-            File(rootDir, "compatibility/run-api35.sh").readText()
+        val ciWorkflow = File(rootDir, ".github/workflows/ci.yml").readText()
         val releaseChecklist = File(rootDir, "docs/release-checklist.md").readText()
         val releaseChecklistEn = File(rootDir, "docs/en/release-checklist.md").readText()
         val releaseDocs = releaseChecklist + "\n" + releaseChecklistEn
@@ -124,10 +123,22 @@ class RepositoryOwnershipTest {
         assertTrue(rootBuildFile.contains("apiValidation"))
         assertTrue(rootBuildFile.contains("ignoredProjects.add(\"app\")"))
         assertTrue(ciWorkflow.contains("./gradlew apiCheck"))
-        assertTrue(ciWorkflow.contains("window_animation_scale 0"))
-        assertTrue(ciWorkflow.contains("transition_animation_scale 0"))
-        assertTrue(ciWorkflow.contains("animator_duration_scale 0"))
-        assertTrue(ciWorkflow.contains("connectedDebugAndroidTest"))
+        // 这里检查两个 CI 入口的接线。脚本测试在模拟的 Gradle 进程内核对三个实际读数。
+        val wrapper = "with-instrumentation-animations.sh"
+        val animationScript = File(rootDir, "compatibility/$wrapper").readText()
+        listOf("window_animation_scale", "transition_animation_scale", "animator_duration_scale").forEach { key ->
+            assertTrue("Missing animation setting $key", animationScript.contains(key))
+        }
+        for (api in listOf(21, 35)) {
+            val script = "compatibility/run-api$api.sh"
+            val job = ciWorkflow.substringAfter("api-level: $api", "").substringBefore("script:")
+            assertTrue(job.contains("disable-animations: false"))
+            assertTrue(ciWorkflow.contains("bash $script"))
+            val runner = File(rootDir, script).readText()
+            assertTrue(runner.contains(wrapper))
+            assertTrue(runner.contains("connectedDebugAndroidTest"))
+        }
+        assertTrue(releaseChecklist.contains(wrapper) && releaseChecklistEn.contains(wrapper))
         assertTrue(releaseDocs.contains("apiCheck"))
         assertTrue(releaseDocs.contains("connectedDebugAndroidTest"))
         assertTrue(releaseDocs.contains("animation scale"))

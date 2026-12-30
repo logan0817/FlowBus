@@ -125,6 +125,11 @@ fun <T : Any> EventChannel<T>.consumeStickyLatest(): T? {
     return DefaultFlowBus.raw().consumeStickyLatest(asEventKey())
 }
 
+/** 只读取得该通道最近的 sticky replay，不清空缓存。 */
+fun <T : Any> EventChannel<T>.peekStickyLatest(): T? {
+    return DefaultFlowBus.peekStickyLatest(asEventKey())
+}
+
 /**
  * 在指定 [FlowBus] 上发送普通事件。
  */
@@ -243,6 +248,11 @@ fun <T : Any> EventChannel<T>.removeStickyOn(flowBus: FlowBus) {
  */
 fun <T : Any> EventChannel<T>.consumeStickyLatestOn(flowBus: FlowBus): T? {
     return flowBus.consumeStickyLatest(asEventKey())
+}
+
+/** 只读取得该通道最近的 sticky replay，不清空缓存。 */
+fun <T : Any> EventChannel<T>.peekStickyLatestOn(flowBus: FlowBus): T? {
+    return flowBus.peekStickyLatest(asEventKey())
 }
 
 /**
@@ -365,6 +375,11 @@ fun <T : Any> EventChannel<T>.consumeStickyLatestOn(scopedFlowBus: ScopedFlowBus
     return scopedFlowBus.consumeStickyLatest(asEventKey())
 }
 
+/** 只读取得该通道最近的 sticky replay，不清空缓存。 */
+fun <T : Any> EventChannel<T>.peekStickyLatestOn(scopedFlowBus: ScopedFlowBus): T? {
+    return scopedFlowBus.peekStickyLatest(asEventKey())
+}
+
 /**
  * 在指定 [FlowBusScope] 上发送普通事件。
  */
@@ -483,4 +498,9 @@ fun <T : Any> EventChannel<T>.removeStickyOn(flowBusScope: FlowBusScope) {
  */
 fun <T : Any> EventChannel<T>.consumeStickyLatestOn(flowBusScope: FlowBusScope): T? {
     return flowBusScope.consumeStickyLatest(asEventKey())
+}
+
+/** 只读取得该通道最近的 sticky replay，不清空缓存。 */
+fun <T : Any> EventChannel<T>.peekStickyLatestOn(flowBusScope: FlowBusScope): T? {
+    return flowBusScope.peekStickyLatest(asEventKey())
 }

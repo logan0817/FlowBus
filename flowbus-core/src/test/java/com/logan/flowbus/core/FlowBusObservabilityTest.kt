@@ -4,7 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -47,10 +47,9 @@ class FlowBusObservabilityTest {
             )
         )
         val key = eventKey<String>("observability.active.subscriber")
-        val flow = bus.flow(key) as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = bus.flow(key)
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         val result = bus.tryPostResult(key, "value")
 
         assertTrue(result.accepted)
@@ -83,11 +82,10 @@ class FlowBusObservabilityTest {
     fun `inspector exposes subscription and post metrics without payload`() = runBlocking {
         val bus = FlowBus()
         val key = eventKey<String>("diagnostics.metrics")
-        val flow = bus.flow(key) as MutableSharedFlow<String>
-        val job = launch { flow.collect {} }
+        val flow = bus.flow(key)
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { flow.collect {} }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             bus.tryPostResult(key, "secret-payload")
 
             val event = bus.inspect().root.events.single { it.eventName == "diagnostics.metrics" }
@@ -111,12 +109,10 @@ class FlowBusObservabilityTest {
             )
         )
         val key = eventKey<String>("observability.drop.oldest")
-        val flow = bus.flow(key) as MutableSharedFlow<String>
-        val job = launch { flow.collect {} }
+        val flow = bus.flow(key)
+        val job = launch(start = CoroutineStart.UNDISPATCHED) { flow.collect {} }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
-
             val result = bus.tryPostResult(key, "value")
 
             assertTrue(result.accepted)
@@ -169,16 +165,15 @@ class FlowBusObservabilityTest {
             )
         )
         val key = eventKey<Int>("observability.rejected.buffer")
-        val flow = bus.flow(key) as MutableSharedFlow<Int>
+        val flow = bus.flow(key)
         val allowFirstToFinish = CompletableDeferred<Unit>()
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect {
                 allowFirstToFinish.await()
             }
         }
 
         try {
-            flow.subscriptionCount.first { it > 0 }
             val rejected = bus.tryPostResult(key, 1)
 
             assertFalse(rejected.accepted)
