@@ -1,8 +1,10 @@
 package com.logan.flowbus
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.Properties
 
 class FlowBusReleaseReadinessTest {
 
@@ -164,10 +166,12 @@ class FlowBusReleaseReadinessTest {
     @Test
     fun `published versions and installation examples remain consistent`() {
         val releaseVersion = "1.4.0"
-        val sourceVersion = "1.4.0"
+        val sourceVersion = "2.0.0"
         val versionNotes = File("../docs/release-notes-1.4.0.md").readText()
         val englishVersionNotes = File("../docs/en/release-notes-1.4.0.md").readText()
-        val gradleProperties = File("../gradle.properties").readText()
+        val gradleProperties = Properties().apply {
+            File("../gradle.properties").reader().use { load(it) }
+        }
         val versionCatalog = File("../gradle/libs.versions.toml").readText()
         val rootReadme = File("../README.md").readText()
         val rootEnglishReadme = File("../README_EN.md").readText()
@@ -181,11 +185,24 @@ class FlowBusReleaseReadinessTest {
         val englishReleaseNotes = File("../docs/en/release-notes-1.2.0.md").readText()
         val changelog = File("../CHANGELOG.md").readText()
 
+        // APP_VERSION_NAME 包含 VERSION_NAME，必须分别核对生效值及清单中当前版本的整项声明。
+        val versions = mapOf(
+            "VERSION_NAME" to sourceVersion, "APP_VERSION_NAME" to sourceVersion, "APP_VERSION_CODE" to "14"
+        )
+        for ((name, version) in versions) {
+            assertEquals("gradle.properties $name", version, gradleProperties.getProperty(name))
+        }
+        for (text in listOf(checklist, englishChecklist)) {
+            val fields = text.lineSequence().first { it.contains(" · ") }.split(" · ").drop(1)
+            assertEquals("Current release checklist", versions.map { (k, v) -> "$k=$v" }, fields)
+        }
+        val catalogVersions = versionCatalog.substringAfter("[versions]").substringBefore("[libraries]")
+        val entries = catalogVersions.lineSequence().map { it.substringBefore('#').trim() }
+            .filter { it.substringBefore('=').trim() == "flowbus_version" }
+            .map { it.substringAfter('=').trim() }.toList()
+        assertEquals("Catalog flowbus_version", listOf("\"$sourceVersion\""), entries)
+
         listOf(
-            gradleProperties to "VERSION_NAME=$sourceVersion",
-            gradleProperties to "APP_VERSION_NAME=$sourceVersion",
-            gradleProperties to "APP_VERSION_CODE=13",
-            versionCatalog to "flowbus_version = \"$sourceVersion\"",
             rootReadme to "flowbus:$releaseVersion",
             rootReadme to "flowbus-core:$releaseVersion",
             rootEnglishReadme to "flowbus:$releaseVersion",
@@ -196,10 +213,8 @@ class FlowBusReleaseReadinessTest {
             androidEnglishReadme to "flowbus:$releaseVersion",
             File("../library-compose/README.md").readText() to "flowbus-compose:$releaseVersion",
             File("../library-compose/README_EN.md").readText() to "flowbus-compose:$releaseVersion",
-            checklist to "VERSION_NAME=$sourceVersion",
-            englishChecklist to "VERSION_NAME=$sourceVersion",
-            versionNotes to "**$sourceVersion**",
-            englishVersionNotes to "**$sourceVersion**",
+            versionNotes to "**$releaseVersion**",
+            englishVersionNotes to "**$releaseVersion**",
             releaseNotes to "FlowBus 1.2.0",
             englishReleaseNotes to "FlowBus 1.2.0",
             changelog to "## 1.3.0"

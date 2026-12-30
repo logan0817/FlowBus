@@ -26,8 +26,11 @@
         <activity android:name="com.logan.flowbusapp.ScopeCaseActivity" />
         <activity android:name="com.logan.flowbusapp.ChannelCaseActivity" />
         <activity android:name="com.logan.flowbusapp.DiagnosticsCaseActivity" />
+        <activity android:name="com.logan.flowbusapp.SessionCaseActivity" />
         <activity android:name="com.logan.flowbusapp.NonUiCaseActivity" />
-        <activity android:name="com.logan.flowbusapp.login.LoginActivity" />
+        <activity
+            android:name="com.logan.flowbusapp.login.LoginActivity"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
     </application>
 
 </manifest>

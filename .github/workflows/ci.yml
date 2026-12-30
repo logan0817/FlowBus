@@ -58,6 +58,12 @@ jobs:
             "-Dmaven.repo.local=$PWD/build/candidate-maven" --warning-mode=all
           python3 -B compatibility/candidate_bundle.py seal
           echo "manifest-sha256=$(sha256sum build/candidate-manifest.json | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Reject invalid publication metadata on isolated copies
+        env:
+          FLOWBUS_CANDIDATE_MANIFEST_SHA256: ${{ steps.candidate.outputs.manifest-sha256 }}
+        run: |
+          python3 -B compatibility/verify_metadata_rejections.py build/candidate-maven
+          python3 -B compatibility/candidate_bundle.py check
       - name: Archive candidate repository and manifest
         uses: actions/upload-artifact@v4
         with:
@@ -99,6 +105,14 @@ jobs:
           path: build
       - name: Check candidate commit and digests
         run: python3 -B compatibility/candidate_bundle.py check
+      - name: Compile both quick starts and check the JVM receipt
+        shell: bash
+        run: |
+          set -eo pipefail
+          python3 -B compatibility/prepare_quick_start.py
+          ./gradlew -p build/quick-start-consumer "-PflowbusRepo=$PWD/build/candidate-maven" \
+            :jvm:run :app:assembleDebug --console=plain | tee build/quick-start.log
+          grep -Fx 'Received Inbox' build/quick-start.log
       - name: Run core consumer on Java 8
         run: ./gradlew :flowbus-core:verifyCoreRuntime "-Pflowbus.consumer.java=$JAVA_HOME_8_X64/bin/java" -Pflowbus.consumer.expectedJava=1.8 --warning-mode=all
       - name: Verify candidate metadata and baseline Kotlin JVM and Android consumers
@@ -114,8 +128,13 @@ jobs:
           done
           ./gradlew -p benchmarks/jvm jmh -Pbenchmark.target=candidate -Pbenchmark.smoke \
             '-Pbenchmark.filter=.*SubscriptionBenchmark.*' -Pbenchmark.report=subscription-smoke --warning-mode=all
+          ./gradlew -p benchmarks/jvm jmh -Pbenchmark.target=candidate -Pbenchmark.smoke \
+            '-Pbenchmark.filter=.*EmitPathBenchmark.*' -Pbenchmark.scenarios=steady,bound,subscribe,inlineBatch,active1 \
+            -Pbenchmark.report=emit-path-smoke --warning-mode=all
           ./gradlew -p benchmarks/jvm selfCheckDiagnostics jmh -Pbenchmark.target=candidate -Pbenchmark.smoke \
             '-Pbenchmark.filter=.*DiagnosticsBenchmark.*' -Pbenchmark.report=diagnostics-smoke --warning-mode=all
+          ./gradlew -p benchmarks/jvm jmh -Pbenchmark.target=candidate -Pbenchmark.smoke \
+            '-Pbenchmark.filter=.*EventStreamBenchmark.*' -Pbenchmark.report=stream-smoke --warning-mode=all
       - name: Measure directed formal performance when requested by the PR
         if: github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- flowbus-formal-performance -->')
         run: |
@@ -248,6 +267,40 @@ jobs:
             --candidate-artifact "build/candidate-maven/io/github/logan0817/flowbus-compose/$FLOWBUS_VERSION/flowbus-compose-$FLOWBUS_VERSION.aar" \
             --baseline-api-snapshot compatibility/compose-consumer/api/flowbus-compose-1.3.1.api \
             --output build/compose-1.3.1-jvm-symbol-verification.json
+      - name: Verify unchanged 1.4.0 consumer and all published module symbols
+        run: |
+          ./gradlew verifyMavenLocalBinaryCoreConsumer \
+            "-Dmaven.repo.local=$PWD/build/candidate-maven" -Pflowbus.verification.reuseCandidate=true \
+            -Pflowbus.consumer.baselineVersion=1.4.0 \
+            "-Pflowbus.consumer.java=$JAVA_HOME_8_X64/bin/java" -Pflowbus.consumer.expectedJava=1.8 --warning-mode=all
+          python3 -B compatibility/core-binary-consumer/verify_symbols.py \
+            --runtime-report build/maven-local-binary-core-consumer-1.4.0/build/reports/binary-compatibility.json \
+            --baseline-api-snapshot compatibility/core-binary-consumer/api/flowbus-core-1.4.0.api \
+            --output build/core-1.4.0-jvm-symbol-verification.json
+          FLOWBUS_VERSION=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          mkdir -p build/published-baseline
+          for module in flowbus flowbus-compose; do
+            curl --fail --location --silent --show-error \
+              --output "build/published-baseline/$module-1.4.0.aar" \
+              "https://repo.maven.apache.org/maven2/io/github/logan0817/$module/1.4.0/$module-1.4.0.aar"
+          done
+          python3 -c 'import hashlib,json,pathlib; meta=json.loads(pathlib.Path("compatibility/core-binary-consumer/baselines.json").read_text())["1.4.0"]; pairs=[("flowbus","androidSha256"),("flowbus-compose","composeSha256")]; assert all(hashlib.sha256(pathlib.Path(f"build/published-baseline/{module}-1.4.0.aar").read_bytes()).hexdigest()==meta[key] for module,key in pairs)'
+          python3 -B compatibility/core-binary-consumer/verify_symbols.py \
+            --baseline-artifact build/published-baseline/flowbus-1.4.0.aar \
+            --candidate-artifact "build/candidate-maven/io/github/logan0817/flowbus/$FLOWBUS_VERSION/flowbus-$FLOWBUS_VERSION.aar" \
+            --baseline-api-snapshot compatibility/android-consumer/api/flowbus-1.4.0.api \
+            --output build/android-1.4.0-jvm-symbol-verification.json
+          python3 -B compatibility/core-binary-consumer/verify_symbols.py \
+            --baseline-artifact build/published-baseline/flowbus-compose-1.4.0.aar \
+            --candidate-artifact "build/candidate-maven/io/github/logan0817/flowbus-compose/$FLOWBUS_VERSION/flowbus-compose-$FLOWBUS_VERSION.aar" \
+            --baseline-api-snapshot compatibility/compose-consumer/api/flowbus-compose-1.4.0.api \
+            --output build/compose-1.4.0-jvm-symbol-verification.json
+      - name: Rebuild session call sites for upgrade and rollback
+        run: |
+          FLOWBUS_VERSION=$(sed -n 's/^VERSION_NAME=//p' gradle.properties)
+          ./gradlew -p compatibility/session-migration verifySessionMigration \
+            "-PcandidateJar=$PWD/build/candidate-maven/io/github/logan0817/flowbus-core/$FLOWBUS_VERSION/flowbus-core-$FLOWBUS_VERSION.jar" \
+            --console=plain --warning-mode=all
       - name: Verify newer optional Navigation consumer
         run: |
           ./gradlew verifyMavenLocalComposeConsumer \
@@ -271,6 +324,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
           path: |
+            build/quick-start.log
             build/maven-local-binary-core-consumer*/build/reports/
             build/*jvm-symbol-verification.json
             build/maven-local-consumer/legacy/build/reports/
@@ -355,7 +409,8 @@ jobs:
           api-level: 21
           target: default
           arch: x86
-          disable-animations: true
+          # 仅在 instrumentation 期间关闭动画，消费者运行前由脚本恢复并核对。
+          disable-animations: false
           script: |
             bash compatibility/run-api21.sh
       - name: Check candidate remains unchanged
@@ -413,7 +468,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_5
-          disable-animations: true
+          # 仅在 instrumentation 期间关闭动画，消费者运行前由脚本恢复并核对。
+          disable-animations: false
           script: |
             bash compatibility/run-api35.sh
       - name: Check candidate remains unchanged

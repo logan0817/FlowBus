@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.update
 
 private val toastKey = eventKey<String>("consumer.toast")
 private val stickyKey = eventKey<String>("consumer.latest")
+private val latest = com.logan.flowbus.core.replayEvent<String>(stickyKey.name)
 
 /** 应用组装入口；基础库不依赖任何 DI 框架。 */
 class ConsumerApplication : Application() {
@@ -108,7 +109,9 @@ private fun ConsumerScreen(model: ConsumerScreenModel, owner: LifecycleOwner) {
         Toast.makeText(context, sessionMessage, Toast.LENGTH_SHORT).show()
     }
     if (showSticky) {
-        FlowBusEffect(from = model.sessionBus, key = stickyKey, owner = owner, isSticky = true) {
+        com.logan.flowbus.compose.FlowBusEffect(
+            model.sessionBus[latest], replay = com.logan.flowbus.core.ReplayMode.LATEST
+        ) {
             latestMessage = it
         }
     }

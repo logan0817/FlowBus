@@ -2,6 +2,10 @@
 
 # FlowBus Core
 
+**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+
+In 2.0 use `awaitAllSubscribed(a, b)` for overlapping registrations. Signals accept buffer and overflow settings. `removeScope(handle)` checks the exclusive handle identity on this bus, while `removeScope(name)` clears the current session by name. See [session migration](../docs/en/migration-2.0.md#close-the-intended-session).
+
 `flowbus-core` is the Android-independent Kotlin/JVM core of FlowBus. It does not currently publish Kotlin Multiplatform artifacts.
 
 Built on Kotlin Coroutines and Flow, it provides:

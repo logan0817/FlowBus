@@ -1,4 +1,6 @@
 public final class com/logan/flowbus/compose/FlowBusEffectKt {
+	public static final fun FlowBusEffect (Lcom/logan/flowbus/core/EventSource;Landroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 	public static final fun FlowBusEffect (Lcom/logan/flowbus/core/FlowBus;Lcom/logan/flowbus/core/EventKey;Landroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;ZLkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
+	public static final fun FlowBusEffect (Lcom/logan/flowbus/core/ReplayEventSource;Lcom/logan/flowbus/core/ReplayMode;Landroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function2;Landroidx/compose/runtime/Composer;II)V
 }
 

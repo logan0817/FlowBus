@@ -3,6 +3,9 @@ package com.logan.flowbus
 import androidx.annotation.MainThread
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelStoreOwner
+import com.logan.flowbus.core.EventBus
+import com.logan.flowbus.core.EventSource
+import com.logan.flowbus.core.EventSubscription
 import com.logan.flowbus.core.FlowBusChannelSnapshot
 import com.logan.flowbus.core.FlowBusDiagnosticObserver
 import com.logan.flowbus.core.FlowBusDiagnosticRegistration
@@ -14,6 +17,21 @@ import kotlinx.coroutines.Job
  * 普通与 sticky 仍独立分流；发送结果只描述总线接收情况，不代表业务处理完成。
  */
 object FlowBusJava {
+    /** 与 Kotlin 的 owner.eventBus 共用同一来源。接收方的生命周期由 observe 单独指定。 */
+    @MainThread
+    @JvmStatic
+    fun eventBus(owner: ViewModelStoreOwner): EventBus = owner.eventBus
+
+    @MainThread
+    @JvmStatic
+    fun <T : Any> observe(owner: LifecycleOwner, source: EventSource<T>, listener: EventListener<T>): EventSubscription =
+        source.observe(owner) { listener.onEvent(it) }
+
+    @MainThread
+    @JvmStatic
+    fun observe(owner: LifecycleOwner, source: EventSource<Unit>, listener: Runnable): EventSubscription =
+        source.observe(owner) { listener.run() }
+
     /** Java 事件回调；同一订阅按顺序执行，错误策略由来源总线决定。 */
     fun interface EventListener<T : Any> {
         fun onEvent(event: T)

@@ -5,7 +5,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -248,10 +247,10 @@ class FlowBusTest {
     fun `remove event creates a fresh normal flow for later access`() {
         val bus = FlowBus()
         val key = eventKey<String>("demo.remove.recreate")
-        val existingFlow = bus.flow(key) as MutableSharedFlow<String>
+        val existingFlow = bus.flow(key)
 
         bus.removeEvent(key)
-        val newFlow = bus.flow(key) as MutableSharedFlow<String>
+        val newFlow = bus.flow(key)
 
         assertFalse(existingFlow === newFlow)
         assertTrue(bus.hasEventFlow(eventName = key.name, isSticky = false))
@@ -263,8 +262,8 @@ class FlowBusTest {
         val key = eventKey<String>("demo.remove.scoped")
         val featureA = bus.scoped("feature-a")
         val featureB = bus.scoped("feature-b")
-        val featureAFlow = featureA.flow(key) as MutableSharedFlow<String>
-        val featureBFlow = featureB.flow(key) as MutableSharedFlow<String>
+        val featureAFlow = featureA.flow(key)
+        val featureBFlow = featureB.flow(key)
 
         bus.post(key, "root")
         featureA.postSticky(key, "sticky-a")
@@ -391,13 +390,13 @@ class FlowBusTest {
     fun `normal event flow keeps bounded pending events and drops oldest when overloaded`() = runBlocking {
         val bus = FlowBus(config = FlowBusConfig(normalBufferCapacity = 2))
         val key = eventKey<Int>("demo")
-        val flow = bus.flow(key) as MutableSharedFlow<Int>
+        val flow = bus.flow(key)
         val received = Collections.synchronizedList(mutableListOf<Int>())
         val firstReceived = CompletableDeferred<Unit>()
         val completed = CompletableDeferred<Unit>()
         val releaseFirst = CompletableDeferred<Unit>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received += value
                 if (received.size == 1 && !firstReceived.isCompleted) {
@@ -410,7 +409,6 @@ class FlowBusTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         bus.post(key, 0)
         firstReceived.await()
 
@@ -438,13 +436,13 @@ class FlowBusTest {
             )
         )
         val key = eventKey<Int>("demo")
-        val flow = bus.flow(key) as MutableSharedFlow<Int>
+        val flow = bus.flow(key)
         val firstHandled = CompletableDeferred<Unit>()
         val allowFirstToFinish = CompletableDeferred<Unit>()
         val secondEmitFinished = CompletableDeferred<Unit>()
         val received = Collections.synchronizedList(mutableListOf<Int>())
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 received += value
                 if (value == 1 && !firstHandled.isCompleted) {
@@ -454,7 +452,6 @@ class FlowBusTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         val firstEmitJob = launch { bus.emit(key, 1) }
         firstHandled.await()
 
@@ -627,13 +624,13 @@ class FlowBusTest {
         )
         val key = eventKey<Int>("demo")
         val scope = bus.openScope("session")
-        val flow = scope.flow(key) as MutableSharedFlow<Int>
+        val flow = scope.flow(key)
         val firstHandled = CompletableDeferred<Unit>()
         val releaseFirst = CompletableDeferred<Unit>()
         val secondEmitCompleted = CompletableDeferred<Unit>()
         val closeCompleted = CompletableDeferred<Unit>()
 
-        val collectorJob = launch {
+        val collectorJob = launch(start = CoroutineStart.UNDISPATCHED) {
             flow.collect { value ->
                 if (value == 1 && !firstHandled.isCompleted) {
                     firstHandled.complete(Unit)
@@ -642,7 +639,6 @@ class FlowBusTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         val firstEmitJob = launch { scope.emit(key, 1) }
         firstHandled.await()
 

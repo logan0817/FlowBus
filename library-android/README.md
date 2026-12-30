@@ -2,6 +2,8 @@
 
 # FlowBus Android
 
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+
 `library-android` 是 FlowBus 的 Android 适配模块。
 
 Gradle 模块目录名是 `library-android`，对外发布的依赖坐标是：

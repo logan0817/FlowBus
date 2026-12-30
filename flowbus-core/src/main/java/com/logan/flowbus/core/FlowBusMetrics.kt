@@ -10,12 +10,14 @@ internal class FlowBusMetrics {
     private val lastRejectedReason = AtomicReference<FlowBusPostOutcome?>(null)
 
     fun record(result: FlowBusPostResult, nowMillis: Long = System.currentTimeMillis()) {
-        if (result.accepted) {
-            acceptedPostCount.incrementAndGet()
-        } else {
-            rejectedPostCount.incrementAndGet()
-            lastRejectedReason.set(result.outcome)
-        }
+        if (result.accepted) return recordAccepted(nowMillis)
+        rejectedPostCount.incrementAndGet()
+        lastRejectedReason.set(result.outcome)
+        lastPostTimeMillis.set(nowMillis)
+    }
+
+    fun recordAccepted(nowMillis: Long = System.currentTimeMillis()) {
+        acceptedPostCount.incrementAndGet()
         lastPostTimeMillis.set(nowMillis)
     }
 

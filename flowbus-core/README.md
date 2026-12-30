@@ -2,6 +2,10 @@
 
 # FlowBus Core
 
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](../docs/quick-start-2.0.md)或[从 1.x 迁移](../docs/migration-2.0.md)。
+
+2.0 多订阅等待使用 `awaitAllSubscribed(a, b)`。`signal` 支持指定缓冲和溢出策略。清理独占会话时，`removeScope(handle)` 只认本总线上的原句柄，`removeScope(name)` 按名称删除当前会话。详见[迁移注意事项](../docs/migration-2.0.md#清理会话)。
+
 `flowbus-core` 是 FlowBus 不依赖 Android 的 Kotlin/JVM 核心模块，目前不包含 Kotlin Multiplatform 产物。
 
 它基于 Kotlin Coroutines 与 Flow，提供：

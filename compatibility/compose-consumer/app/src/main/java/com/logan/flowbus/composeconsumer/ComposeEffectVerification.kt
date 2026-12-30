@@ -111,7 +111,27 @@ internal fun ComposeEffectVerification(runId: String) {
         if (legacyCallbackTag == 2) legacyCallbackUpdated.complete(Unit)
     }
 
+    // 每次重组重建只读视图，验证新入口的默认 owner、LATEST 和回调更新。
+    val spec = remember { com.logan.flowbus.core.replayEvent<Int>("consumer.bound", replay = 2) }
+    val observations = remember { Channel<Pair<Int, Int>>(Channel.UNLIMITED) }
+    val registrations = remember { mutableListOf<Int>() }
+    val boundReady = remember { Channel<Int>(Channel.UNLIMITED) }
+    val bound = remember {
+        FlowBus().also {
+            check(it[spec].tryPublish(10).accepted)
+            check(it[spec].tryPublish(20).accepted)
+        }
+    }
+    var selectedBus by remember { mutableStateOf(bound) }
+    var replayMode by remember { mutableStateOf(com.logan.flowbus.core.ReplayMode.LATEST) }
     val callbackTag = callbackRevision
+    com.logan.flowbus.compose.FlowBusEffect(
+        selectedBus[spec].asSource(), replay = replayMode,
+        onSubscribed = {
+            registrations.add(callbackTag)
+            check(boundReady.trySend(registrations.size).isSuccess)
+        }
+    ) { observations.send(it to callbackTag) }
     val sourceAtComposition = source
     val keyAtComposition = key
     val ownerAtComposition = owner
@@ -196,15 +216,49 @@ internal fun ComposeEffectVerification(runId: String) {
                 expectSubscription(1)
                 initialReplay.entered.await()
                 check(initialReplay.callbackRevision == 1 && initialReplay.deliveryCount == 1)
+                check(boundReady.receive() == 1)
+                check(observations.receive() == (20 to 1))
                 passed("initial-replay")
                 passed("subscription-established")
 
                 callbackRevision = 2
                 callbackUpdated.await()
+                bound[spec].emit(30)
+                check(observations.receive() == (30 to 2))
+                check(registrations == listOf(1))
                 receive()
                 assertSubscriptionCount(1)
                 check(diagnostics.all { it.ended().isEmpty() })
                 passed("callback-updated-without-resubscribe")
+
+                // 与旧入口的来源切换共用这一阶段，分别验证新入口的历史选择和注销。
+                replayMode = com.logan.flowbus.core.ReplayMode.NONE
+                Log.i("FlowBusCompose", "runId=$runId waiting for NONE")
+                check(boundReady.receive() == 2)
+                Log.i("FlowBusCompose", "runId=$runId NONE subscribed")
+                bound[spec].emit(31)
+                check(observations.receive() == (31 to 2))
+                val replacement = FlowBus()
+                replacement[spec].emit(40)
+                selectedBus = replacement
+                Log.i("FlowBusCompose", "runId=$runId waiting for source replacement")
+                check(boundReady.receive() == 3)
+                Log.i("FlowBusCompose", "runId=$runId replacement subscribed")
+                while (bound[spec].inspect()?.stickySubscriptionCount != 0) {
+                    androidx.compose.runtime.withFrameNanos { }
+                }
+                check(replacement[spec].inspect()?.stickySubscriptionCount == 1)
+                bound[spec].emit(32)
+                replacement[spec].emit(41)
+                check(observations.receive() == (41 to 2))
+                replayMode = com.logan.flowbus.core.ReplayMode.ALL
+                Log.i("FlowBusCompose", "runId=$runId waiting for ALL")
+                check(boundReady.receive() == 4)
+                Log.i("FlowBusCompose", "runId=$runId ALL subscribed")
+                check(observations.receive() == (40 to 2))
+                check(observations.receive() == (41 to 2))
+                check(registrations == listOf(1, 2, 2, 2))
+                Log.i("FlowBusCompose", "runId=$runId bound checks complete")
 
                 var pending = receive(hold = true)
                 val nextSource = EffectProbe()

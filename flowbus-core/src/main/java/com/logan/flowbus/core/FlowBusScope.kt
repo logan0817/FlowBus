@@ -45,7 +45,14 @@ class FlowBusScope internal constructor(
         { closeAction(scopeName, scope) }
     },
     autoCloseDispatcher: CoroutineDispatcher = Dispatchers.Default
-) : FlowBusOwner, AutoCloseable {
+) : FlowBusOwner, AutoCloseable, EventBus {
+    internal fun currentConfig() = scopedBus.currentConfig()
+
+    internal inline fun <R> readExisting(action: (FlowBusStore) -> R): R? = operationLock.withLock {
+        check(!isClosing && !isClosed) { "FlowBusScope '$scopeName' is already closed." }
+        scopedBus.existingStore()?.let(action)
+    }
+
     private val autoCloseScope = CoroutineScope(SupervisorJob() + autoCloseDispatcher)
     private val lifecycleBindings = CopyOnWriteArrayList<DisposableHandle>()
     private val operationLock = ReentrantLock()
@@ -319,7 +326,9 @@ class FlowBusScope internal constructor(
 
         var shouldDisposeHandle = false
         operationLock.withLock {
-            if (isClosing || isClosed) {
+            // 登记期间可能开始可取消的关闭等待。它回滚后仍需跟随 Job，只有
+            // 句柄已永久失效或清理已被领取时，才能在这里直接解除绑定。
+            if (isClosed || closeActionStarted) {
                 shouldDisposeHandle = true
             } else {
                 lifecycleBindings += handle
@@ -450,7 +459,7 @@ class FlowBusScope internal constructor(
         }
     }
 
-    private inline fun <T> withOpenOperation(block: (ScopedFlowBus) -> T): T {
+    internal inline fun <T> withOpenOperation(block: (ScopedFlowBus) -> T): T {
         val operationBus = beginOperation()
         return try {
             block(operationBus)
@@ -620,6 +629,8 @@ class FlowBusScope internal constructor(
             return null
         }
         val action = closeCompletionAction ?: return null
+        // 转交给唯一执行者，避免已关闭句柄继续持有捕获旧 store 的清理闭包。
+        closeCompletionAction = null
         closeActionStarted = true
         return action
     }

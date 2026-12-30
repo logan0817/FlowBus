@@ -5,27 +5,27 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.flow.transform
-import java.util.TreeMap
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.Continuation
 import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
 import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
-import kotlin.reflect.KClass
 
 internal class FlowBusStore(
     private val config: FlowBusConfig
 ) {
     private val normalEventFlows = ConcurrentHashMap<String, NormalEventFlow>()
     private val stickyEventFlows = ConcurrentHashMap<String, StickyEventFlow>()
-    private val channelBindings = ConcurrentHashMap<String, ChannelBinding>()
-    private val registrationLock = Any()
-    private val defaultChannelConfig = FlowBusChannelConfig().resolve(config)
+    private val channelBindings = ChannelRegistry(config, ::stickyReplayCache)
+    internal var nanoTime: () -> Long = System::nanoTime
+
+    fun checkBinding(binding: Binding<*>) = channelBindings.check(binding)
+
     private val eventMetrics = ConcurrentHashMap<EventFlowIdentity, FlowBusMetrics>()
     private val stickyReplayLock = Any()
     private var diagnostics: FlowBusDiagnosticRuntime? = null
@@ -52,7 +52,18 @@ internal class FlowBusStore(
         isSticky: Boolean,
         scopeName: String?
     ): FlowBusPostResult {
-        val channelConfig = bindChannel(key)
+        if (key.valueType == null) return channelBindings.publishUntyped(key, value) { policy ->
+            publish(key, value, isSticky, scopeName, policy)
+        }
+        return publish(key, value, isSticky, scopeName, channelBindings.bindPublication(key, value))
+    }
+
+    fun <T : Any> postResult(binding: Binding<T>, value: T): FlowBusPostResult =
+        publish(binding.spec.key, value, binding.sticky, binding.scopeName, channelBindings.bind(binding))
+
+    private fun <T : Any> publish(
+        key: EventKey<T>, value: T, isSticky: Boolean, scopeName: String?, channelConfig: ResolvedFlowBusChannelConfig
+    ): FlowBusPostResult {
         val overflowPolicy = if (isSticky) channelConfig.stickyOverflowPolicy else channelConfig.normalOverflowPolicy
         var stickyReplayCount = 0
         val subscriptionCount: Int
@@ -73,19 +84,10 @@ internal class FlowBusStore(
             subscriptionCount = flow.subscriptionCount.value
             flow.tryEmit(value)
         }
-        val result = FlowBusPostResult(
-            eventName = key.name,
-            scopeName = scopeName,
-            isSticky = isSticky,
-            accepted = accepted,
-            outcome = resolvePostOutcome(accepted = accepted, subscriptionCount = subscriptionCount, overflowPolicy = overflowPolicy),
-            subscriptionCount = subscriptionCount,
-            stickyReplayCount = stickyReplayCount,
-            overflowPolicy = overflowPolicy
+        return finishPublication(
+            stream, key.name, scopeName, isSticky, accepted, subscriptionCount,
+            stickyReplayCount, overflowPolicy, FlowBusDiagnosticPublishMode.TryPost
         )
-        recordResult(key.name, isSticky, result)
-        streamDiagnostics(stream, key.name, isSticky)?.published(result, FlowBusDiagnosticPublishMode.TryPost)
-        return result
     }
 
     suspend fun <T : Any> emit(
@@ -94,7 +96,20 @@ internal class FlowBusStore(
         isSticky: Boolean,
         scopeName: String? = null
     ) {
-        val channelConfig = bindChannel(key)
+        if (key.valueType == null) return emitUntyped(key, value, isSticky, scopeName)
+        emitBound(key, value, isSticky, scopeName, channelBindings.bindPublication(key, value))
+    }
+
+    // 只有旧无类型发送需要跨挂起登记在途类型。单独实现以免常规 emit 创建额外的 continuation。
+    private suspend fun <T : Any> emitUntyped(key: EventKey<T>, value: T, isSticky: Boolean, scopeName: String?) =
+        channelBindings.publishUntyped(key, value) { policy -> emitBound(key, value, isSticky, scopeName, policy) }
+
+    suspend fun <T : Any> emit(binding: Binding<T>, value: T) =
+        emitBound(binding.spec.key, value, binding.sticky, binding.scopeName, channelBindings.bind(binding))
+
+    private suspend fun <T : Any> emitBound(
+        key: EventKey<T>, value: T, isSticky: Boolean, scopeName: String?, channelConfig: ResolvedFlowBusChannelConfig
+    ) {
         if (isSticky) {
             emitSticky(key = key, value = value, scopeName = scopeName, channelConfig = channelConfig)
             return
@@ -102,24 +117,43 @@ internal class FlowBusStore(
 
         val flow = getNormalEventFlow(key.name, channelConfig)
         val subscriptionCount = flow.subscriptionCount.value
-        try {
-            flow.emit(value)
+        val overflow = channelConfig.normalOverflowPolicy
+        // 只有需要等待缓冲空位时才建立挂起状态。首次尝试失败不算拒绝。
+        val accepted = try {
+            flow.tryEmit(value)
         } catch (error: Throwable) {
             streamDiagnostics(flow, key.name, isSticky = false)?.emitFailed(error)
             throw error
         }
-        val result = FlowBusPostResult(
-            eventName = key.name,
-            scopeName = scopeName,
-            isSticky = false,
-            accepted = true,
-            outcome = resolvePostOutcome(accepted = true, subscriptionCount = subscriptionCount, overflowPolicy = channelConfig.normalOverflowPolicy),
-            subscriptionCount = subscriptionCount,
-            stickyReplayCount = 0,
-            overflowPolicy = channelConfig.normalOverflowPolicy
+        if (!accepted) return emitPending(flow, value, key.name, scopeName, subscriptionCount, overflow)
+        finishNormalEmit(flow, key.name, scopeName, subscriptionCount, overflow)
+    }
+
+    private suspend fun emitPending(
+        flow: NormalEventFlow, value: Any, eventName: String, scopeName: String?,
+        subscriptionCount: Int, overflow: BufferOverflow
+    ) {
+        try {
+            flow.emit(value)
+        } catch (error: Throwable) {
+            streamDiagnostics(flow, eventName, isSticky = false)?.emitFailed(error)
+            throw error
+        }
+        finishNormalEmit(flow, eventName, scopeName, subscriptionCount, overflow)
+    }
+
+    private fun finishNormalEmit(
+        flow: NormalEventFlow, eventName: String, scopeName: String?,
+        subscriptionCount: Int, overflow: BufferOverflow
+    ) {
+        if (diagnostics?.isEnabled != true) {
+            metricsFor(flow.metricsKey).recordAccepted()
+            return
+        }
+        finishPublication(
+            flow, eventName, scopeName, isSticky = false, accepted = true, subscriptionCount,
+            0, overflow, FlowBusDiagnosticPublishMode.Emit
         )
-        recordResult(key.name, isSticky = false, result = result)
-        streamDiagnostics(flow, key.name, isSticky = false)?.published(result, FlowBusDiagnosticPublishMode.Emit)
     }
 
     private suspend fun <T : Any> emitSticky(
@@ -139,19 +173,31 @@ internal class FlowBusStore(
             streamDiagnostics(flow, key.name, isSticky = true)?.emitFailed(error)
             throw error
         }
-        val stickyReplayCount = flow.replaySize
+        finishPublication(
+            flow, key.name, scopeName, isSticky = true, accepted = true, subscriptionCount,
+            flow.replaySize, channelConfig.stickyOverflowPolicy, FlowBusDiagnosticPublishMode.Emit
+        )
+    }
+
+    // 保留发送时的实际流，避免挂起期间同名流重建后将结果归入新流的诊断记录。
+    private fun finishPublication(
+        stream: DiagnosticStream, eventName: String, scopeName: String?, isSticky: Boolean,
+        accepted: Boolean, subscriptionCount: Int, stickyReplayCount: Int,
+        overflowPolicy: BufferOverflow, mode: FlowBusDiagnosticPublishMode
+    ): FlowBusPostResult {
         val result = FlowBusPostResult(
-            eventName = key.name,
+            eventName = eventName,
             scopeName = scopeName,
-            isSticky = true,
-            accepted = true,
-            outcome = resolvePostOutcome(accepted = true, subscriptionCount = subscriptionCount, overflowPolicy = channelConfig.stickyOverflowPolicy),
+            isSticky = isSticky,
+            accepted = accepted,
+            outcome = resolvePostOutcome(accepted, subscriptionCount, overflowPolicy),
             subscriptionCount = subscriptionCount,
             stickyReplayCount = stickyReplayCount,
-            overflowPolicy = channelConfig.stickyOverflowPolicy
+            overflowPolicy = overflowPolicy
         )
-        recordResult(key.name, isSticky = true, result = result)
-        streamDiagnostics(flow, key.name, isSticky = true)?.published(result, FlowBusDiagnosticPublishMode.Emit)
+        metricsFor(stream.metricsKey).record(result)
+        streamDiagnostics(stream, eventName, isSticky)?.published(result, mode)
+        return result
     }
 
     @Deprecated(
@@ -166,15 +212,23 @@ internal class FlowBusStore(
         return flow(key, isSticky, onSubscribed = null)
     }
 
+    fun <T : Any> flow(key: EventKey<T>, isSticky: Boolean, onSubscribed: (() -> Unit)?): Flow<T> =
+        boundFlow(key, isSticky, onSubscribed, ReplayMode.ALL, bindChannel(key))
+
+    fun <T : Any> flow(binding: Binding<T>, onSubscribed: (() -> Unit)?, mode: ReplayMode): Flow<T> =
+        boundFlow(binding.spec.key, binding.sticky, onSubscribed, mode, channelBindings.bind(binding))
+
     @Suppress("UNCHECKED_CAST")
-    fun <T : Any> flow(key: EventKey<T>, isSticky: Boolean, onSubscribed: (() -> Unit)?): Flow<T> {
-        val channelConfig = bindChannel(key)
+    private fun <T : Any> boundFlow(
+        key: EventKey<T>, isSticky: Boolean, onSubscribed: (() -> Unit)?, mode: ReplayMode,
+        channelConfig: ResolvedFlowBusChannelConfig
+    ): Flow<T> {
         return if (isSticky) {
             val flow = getStickyEventFlow(key.name, channelConfig)
             val stream = streamDiagnostics(flow, key.name, isSticky = true)
             if (stream != null) {
-                FlowBusDiagnosticFlow(stream, onSubscribed) { flow.asFlow(it) } as Flow<T>
-            } else flow.asFlow(onSubscribed) as Flow<T>
+                FlowBusDiagnosticFlow(stream, onSubscribed) { flow.asFlow(it, mode) } as Flow<T>
+            } else flow.asFlow(onSubscribed, mode) as Flow<T>
         } else {
             val flow = getNormalEventFlow(key.name, channelConfig)
             val stream = streamDiagnostics(flow, key.name, isSticky = false)
@@ -185,11 +239,7 @@ internal class FlowBusStore(
     }
 
     fun inspectChannel(key: EventKey<*>): FlowBusChannelSnapshot? {
-        val binding = channelBindings[key.name] ?: return null
-        val expectedType = key.valueType
-        require(binding.valueType == null || expectedType == null || binding.valueType == expectedType) {
-            keyTypeConflictMessage(key.name, binding.valueType, checkNotNull(expectedType))
-        }
+        val binding = channelBindings.checkType(key) ?: return null
         val channelConfig = binding.config
         val normalFlow = normalEventFlows[key.name]
         val stickyFlow = stickyEventFlows[key.name]
@@ -235,7 +285,7 @@ internal class FlowBusStore(
     }
 
     fun clearAll() {
-        synchronized(registrationLock) {
+        synchronized(channelBindings) {
             normalEventFlows.clear()
             synchronized(stickyReplayLock) {
                 stickyEventFlows.values.forEach { it.resetReplayCache() }
@@ -320,8 +370,12 @@ internal class FlowBusStore(
         return normalCount + stickyCount
     }
 
-    private fun recordResult(eventName: String, isSticky: Boolean, result: FlowBusPostResult) {
-        eventMetrics.getOrPut(EventFlowIdentity(eventName, isSticky)) { FlowBusMetrics() }.record(result)
+    private fun metricsFor(key: EventFlowIdentity): FlowBusMetrics =
+        eventMetrics.getOrPut(key) { FlowBusMetrics() }
+
+    fun diagnosticChannel(eventName: String, isSticky: Boolean): FlowBusDiagnosticChannel? {
+        val stream = (if (isSticky) stickyEventFlows[eventName] else normalEventFlows[eventName]) ?: return null
+        return resolveDiagnostics(diagnostics ?: return null, stream, eventName, isSticky).channel
     }
 
     private fun streamDiagnostics(
@@ -331,6 +385,12 @@ internal class FlowBusStore(
     ): FlowBusStreamDiagnostics? {
         val runtime = diagnostics ?: return null
         if (!runtime.isEnabled) return null
+        return resolveDiagnostics(runtime, stream, eventName, isSticky)
+    }
+
+    private fun resolveDiagnostics(
+        runtime: FlowBusDiagnosticRuntime, stream: DiagnosticStream, eventName: String, isSticky: Boolean
+    ): FlowBusStreamDiagnostics {
         stream.diagnostics?.let { return it }
         // 元数据仅在启用后首次观察时创建。只发布不可变身份，回调在全部锁释放后执行。
         return synchronized(stream) {
@@ -350,40 +410,8 @@ internal class FlowBusStore(
         }
     }
 
-    private fun bindChannel(
-        key: EventKey<*>,
-        requestedConfig: ResolvedFlowBusChannelConfig? = null
-    ): ResolvedFlowBusChannelConfig {
-        val existing = channelBindings[key.name]
-        if (existing != null && (key.valueType == null || existing.valueType == key.valueType)) {
-            requireSameConfig(key.name, existing.config, requestedConfig)
-            return existing.config
-        }
-        return synchronized(registrationLock) {
-            val binding = channelBindings[key.name]
-            val expectedType = key.valueType
-            require(binding?.valueType == null || expectedType == null || binding.valueType == expectedType) {
-                keyTypeConflictMessage(key.name, binding?.valueType, checkNotNull(expectedType))
-            }
-            if (binding != null) requireSameConfig(key.name, binding.config, requestedConfig)
-            val resolved = binding?.config ?: requestedConfig ?: defaultChannelConfig
-            // 类型与策略一起发布；失败不留下半注册。raw key 后续可由带类型的 key 补全。
-            if (binding == null || (binding.valueType == null && expectedType != null)) {
-                channelBindings[key.name] = ChannelBinding(expectedType, resolved)
-            }
-            resolved
-        }
-    }
-
-    private fun requireSameConfig(
-        eventName: String,
-        existing: ResolvedFlowBusChannelConfig,
-        requested: ResolvedFlowBusChannelConfig?
-    ) {
-        check(requested == null || existing == requested) {
-            "Event key '$eventName' already has a bound configuration. Configure it before first use."
-        }
-    }
+    private fun bindChannel(key: EventKey<*>, requestedConfig: ResolvedFlowBusChannelConfig? = null) =
+        channelBindings.bind(key, requestedConfig)
 
     private fun prepareCleanupKey(key: EventKey<*>, hasFlow: Boolean): Boolean {
         if (hasFlow) bindChannel(key) else requireKnownKeyTypeMatches(key)
@@ -391,20 +419,7 @@ internal class FlowBusStore(
     }
 
     private fun requireKnownKeyTypeMatches(key: EventKey<*>) {
-        val expectedType = key.valueType ?: return
-        val existingType = channelBindings[key.name]?.valueType ?: return
-        require(existingType == expectedType) {
-            keyTypeConflictMessage(key.name, existingType, expectedType)
-        }
-    }
-
-    private fun keyTypeConflictMessage(
-        eventName: String,
-        existingType: KClass<out Any>?,
-        expectedType: KClass<out Any>
-    ): String {
-        return "Event key '$eventName' is already bound to ${existingType?.qualifiedName}, " +
-            "cannot reuse it with ${expectedType.qualifiedName}."
+        channelBindings.checkType(key)
     }
 
     private fun getNormalEventFlow(
@@ -414,6 +429,7 @@ internal class FlowBusStore(
         // ConcurrentMap.getOrPut 用 putIfAbsent 保证最终只返回获胜的实例，兼容 Android API 21。
         return normalEventFlows.getOrPut(eventName) {
             NormalEventFlow(
+                EventFlowIdentity(eventName, isSticky = false),
                 MutableSharedFlow(
                     replay = 0,
                     extraBufferCapacity = channelConfig.normalBufferCapacity,
@@ -429,9 +445,12 @@ internal class FlowBusStore(
     ): StickyEventFlow {
         return stickyEventFlows.getOrPut(eventName) {
             StickyEventFlow(
+                metricsKey = EventFlowIdentity(eventName, isSticky = true),
                 replay = channelConfig.stickyReplay,
                 extraBufferCapacity = channelConfig.stickyExtraBufferCapacity,
-                onBufferOverflow = channelConfig.stickyOverflowPolicy
+                onBufferOverflow = channelConfig.stickyOverflowPolicy,
+                ttlNanos = channelBindings[eventName]?.ttlNanos,
+                nanoTime = nanoTime
             )
         }
     }
@@ -452,36 +471,41 @@ internal class FlowBusStore(
         return FlowBusPostOutcome.Accepted
     }
 
-    private class ChannelBinding(
-        val valueType: KClass<out Any>?,
-        val config: ResolvedFlowBusChannelConfig
-    )
-
     private data class EventFlowIdentity(
         val eventName: String,
         val isSticky: Boolean
     )
 
-    private class StickyValue(
-        val generation: Long,
-        val value: Any
-    ) {
-        private val committed = AtomicBoolean(false)
+    // 保留旧 JVM 嵌套类型名，历史和实时投递共用同一条记录。
+    internal class StickyValue(val generation: Long, val value: Any) {
         var order: Long = -1L
+        var committedAt: Long = 0L
 
-        fun commit(): Boolean = committed.compareAndSet(false, true)
+        // 唯一写入方 ReplayHistory.commitIfCurrent 已在历史锁内串行检查和提交。
+        // 实时收集者会在锁外读取提交状态，仍需保证可见性。
+        @Volatile private var committed = false
 
-        fun isCommitted(): Boolean {
-            return committed.get()
+        fun commit(): Boolean {
+            if (committed) return false
+            committed = true
+            return true
         }
+
+        fun isCommitted(): Boolean = committed
     }
 
     private interface DiagnosticStream {
+        // 仅复用不可变键。单流重建仍按名称与模式累计，清空 store 后重新解析计数器。
+        val metricsKey: EventFlowIdentity
         var diagnostics: FlowBusStreamDiagnostics?
     }
 
-    private class NormalEventFlow(private val backing: MutableSharedFlow<Any>) : DiagnosticStream {
+    private class NormalEventFlow(
+        override val metricsKey: EventFlowIdentity,
+        private val backing: MutableSharedFlow<Any>
+    ) : DiagnosticStream {
         @Volatile override var diagnostics: FlowBusStreamDiagnostics? = null
+        private val readOnly = backing.asSharedFlow()
         val subscriptionCount get() = backing.subscriptionCount
 
         fun tryEmit(value: Any): Boolean = backing.tryEmit(value)
@@ -489,7 +513,7 @@ internal class FlowBusStore(
         suspend fun emit(value: Any) = backing.emit(value)
 
         fun withSubscription(onSubscribed: (() -> Unit)?): Flow<Any> =
-            if (onSubscribed == null) backing
+            if (onSubscribed == null) readOnly
             else backing.onSubscription {
                 currentCoroutineContext().ensureActive()
                 onSubscribed()
@@ -497,38 +521,26 @@ internal class FlowBusStore(
     }
 
     private class StickyEventFlow(
+        override val metricsKey: EventFlowIdentity,
         replay: Int,
         extraBufferCapacity: Int,
-        onBufferOverflow: BufferOverflow
+        onBufferOverflow: BufferOverflow,
+        ttlNanos: Long?,
+        nanoTime: () -> Long
     ) : DiagnosticStream {
         @Volatile override var diagnostics: FlowBusStreamDiagnostics? = null
-        private val replayCapacity = replay
+        private val history = ReplayHistory(replay, ttlNanos, nanoTime)
+        private val generation get() = history.generation
         private val backing = MutableSharedFlow<StickyDelivery>(
             replay = 0,
             extraBufferCapacity = replay + extraBufferCapacity,
             onBufferOverflow = onBufferOverflow
         )
-        private val replayValues = TreeMap<Long, StickyValue>()
-        // 默认 replay=1 只需比较序号，避免每次发送分配树节点和装箱键。
-        private var singleReplayValue: StickyValue? = null
-        private val commitLock = Any()
         private var nextOrder = 0L
         private var publicationDepth = 0
         private var deferredResumptions: MutableList<() -> Unit>? = null
-        @Volatile
-        private var generation = 0L
-
-        val replayCache: List<Any>
-            get() = synchronized(commitLock) {
-                if (replayCapacity == 1) singleReplayValue?.let { listOf(it.value) } ?: emptyList()
-                else replayValues.values.map { it.value }
-            }
-
-        val replaySize: Int
-            get() = synchronized(commitLock) {
-                if (replayCapacity == 1) if (singleReplayValue == null) 0 else 1
-                else replayValues.size
-            }
+        val replayCache get() = history.values()
+        val replaySize get() = history.size()
 
         val subscriptionCount: Int
             get() = backing.subscriptionCount.value
@@ -544,12 +556,12 @@ internal class FlowBusStore(
 
                             override fun resumeWith(result: Result<Unit>) {
                                 withPublicationLock {
-                                    if (result.isSuccess) commitIfCurrent(stickyValue)
+                                    if (result.isSuccess) history.commitIfCurrent(stickyValue)
                                     deferResumption { caller.resumeWith(result) }
                                 }
                             }
                         })
-                    if (result !== COROUTINE_SUSPENDED) commitIfCurrent(stickyValue)
+                    if (result !== COROUTINE_SUSPENDED) history.commitIfCurrent(stickyValue)
                     result
                 }
             }
@@ -558,42 +570,22 @@ internal class FlowBusStore(
         fun tryEmit(stickyValue: StickyValue): Boolean = withPublicationLock {
             stickyValue.order = nextOrder++
             backing.tryEmit(StickyDelivery.live(stickyValue)).also { accepted ->
-                if (accepted) commitIfCurrent(stickyValue)
+                if (accepted) history.commitIfCurrent(stickyValue)
             }
         }
 
-        fun resetReplayCache() {
-            synchronized(commitLock) {
-                generation += 1
-                singleReplayValue = null
-                replayValues.clear()
-            }
-        }
+        fun resetReplayCache() = history.clear()
+        fun peekLatest() = history.peekLatest()
+        fun consumeLatestAndReset() = history.consumeLatestAndReset()
+        fun prepare(value: Any) = history.prepare(value)
 
-        fun peekLatest(): Any? = synchronized(commitLock) {
-            if (replayCapacity == 1) singleReplayValue?.value
-            else replayValues.lastEntry()?.value?.value
-        }
-
-        fun consumeLatestAndReset(): Any? {
-            return synchronized(commitLock) {
-                val latest = if (replayCapacity == 1) singleReplayValue?.value
-                    else replayValues.lastEntry()?.value?.value
-                if (latest == null) return@synchronized null
-                generation += 1
-                singleReplayValue = null
-                replayValues.clear()
-                latest
-            }
-        }
-
-        fun asFlow(onSubscribed: (() -> Unit)?): Flow<Any> = flow {
+        fun asFlow(onSubscribed: (() -> Unit)?, mode: ReplayMode): Flow<Any> = flow {
             // 每次 collect 的 slot 登记和历史快照同属一个临界区，live 不会重复进入本次 replay。
             suspendCoroutineUninterceptedOrReturn<Unit> { caller ->
                 withPublicationLock {
                     (suspend {
                         backing.onSubscription {
-                            val replaySnapshot = replaySnapshot()
+                            val replaySnapshot = history.snapshot(mode)
                             awaitPublicationUnlock()
                             currentCoroutineContext().ensureActive()
                             if (onSubscribed != null) {
@@ -614,7 +606,8 @@ internal class FlowBusStore(
                             } else {
                                 replayGeneration == generation &&
                                     stickyValue.generation == generation &&
-                                    stickyValue.isCommitted()
+                                    stickyValue.isCommitted() &&
+                                    history.isFresh(stickyValue)
                             }
                             if (shouldEmit) emit(stickyValue.value)
                         }.collect { emit(it) }
@@ -629,41 +622,8 @@ internal class FlowBusStore(
             }
         }
 
-        fun prepare(value: Any): StickyValue {
-            return synchronized(commitLock) {
-                StickyValue(generation = generation, value = value)
-            }
-        }
-
-        private fun replaySnapshot(): StickyReplaySnapshot {
-            return synchronized(commitLock) {
-                StickyReplaySnapshot(
-                    generation = generation,
-                    values = if (replayCapacity == 1) listOfNotNull(singleReplayValue)
-                        else replayValues.values.toList()
-                )
-            }
-        }
-
-        private fun commitIfCurrent(stickyValue: StickyValue) {
-            synchronized(commitLock) {
-                if (stickyValue.generation == generation && stickyValue.commit()) {
-                    if (replayCapacity == 1) {
-                        if (singleReplayValue == null || stickyValue.order > singleReplayValue!!.order) {
-                            singleReplayValue = stickyValue
-                        }
-                    } else if (replayCapacity > 1) {
-                        replayValues[stickyValue.order] = stickyValue
-                        while (replayValues.size > replayCapacity) {
-                            replayValues.pollFirstEntry()
-                        }
-                    }
-                }
-            }
-        }
-
         private suspend fun awaitPublicationUnlock() {
-            synchronized(commitLock) {
+            synchronized(history) {
                 if (publicationDepth == 0) return
             }
             // 延后到当前临界区退出，但保留 UNDISPATCHED 建立订阅时的同步通知语义。
@@ -685,7 +645,7 @@ internal class FlowBusStore(
             var resumptions: List<() -> Unit>? = null
             var failure: Throwable? = null
             return try {
-                synchronized(commitLock) {
+                synchronized(history) {
                     publicationDepth++
                     try {
                         block()
@@ -732,10 +692,5 @@ internal class FlowBusStore(
                 }
             }
         }
-
-        private class StickyReplaySnapshot(
-            val generation: Long,
-            val values: List<StickyValue>
-        )
     }
 }

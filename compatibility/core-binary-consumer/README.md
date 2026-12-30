@@ -1,8 +1,8 @@
-# 1.0.7 / 1.1.0 / 1.2.0 / 1.3.0 / 1.3.1 core 二进制消费者回归
+# 1.0.7 / 1.1.0 / 1.2.0 / 1.3.0 / 1.3.1 / 1.4.0 core 二进制消费者回归
 
 [English](README_EN.md)
 
-此 fixture 按所选基线调用已发布 1.0.7、1.1.0、1.2.0、1.3.0 或 1.3.1 的入口，默认基线为 1.0.7。它先用 Maven Central 的原始 core JAR 编译 Kotlin 与 Java 消费者，再将同一批消费者 class 文件分别放到原版和候选 JAR 上运行。它补充“针对候选重新编译”的消费者验证，检查旧 inline、默认参数和直接 Java JVM 调用的链接路径。当前源码为 **1.4.0**，公开正式安装版本为 **1.4.0**；此入口默认验证本地隔离候选，不能用其替代公开依赖验收。
+此 fixture 按所选基线调用已发布 1.0.7、1.1.0、1.2.0、1.3.0、1.3.1 或 1.4.0 的入口，默认基线为 1.0.7。它先用 Maven Central 的原始 core JAR 编译 Kotlin 与 Java 消费者，再用同一批消费者 class 在三个独立 JVM 中依次运行原版、候选和恢复后的原版。它补充“针对候选重新编译”的消费者验证，检查旧 inline、默认参数和直接 Java JVM 调用的链接路径。当前源码为 **2.0.0**，公开正式安装版本为 **1.4.0**；此入口默认验证本地隔离候选，不能用其替代公开依赖验收。
 
 ## 运行
 
@@ -24,7 +24,7 @@ python3 -B -m unittest discover -s compatibility/core-binary-consumer -p '*_test
 
 Gradle 任务默认将当前源码候选发布到指定本地目录，不做远端发布；传入 `-Pflowbus.verification.reuseCandidate=true` 时只校验并复用封存候选。原版按所选版本从 Maven Central 非传递解析，默认坐标为 io.github.logan0817:flowbus-core:1.0.7；候选 JAR 按绝对路径加入第二次运行。不能把本地产物当作原版基准。
 
-生成工程为 build/maven-local-binary-core-consumer。消费者编译 classpath 只含原版 core、基线 stdlib 和 Coroutines；运行候选时移除原版 core。两次运行都检查 FlowBus 的实际 codeSource，检查产物摘要不同，并核对消费者 class 摘要在切换前后不变。任务失败时不保留旧的成功 runtime report。
+生成工程为 build/maven-local-binary-core-consumer。消费者编译 classpath 只含原版 core、基线 stdlib 和 Coroutines；运行候选时移除原版 core。三次运行分别检查 FlowBus 的实际 codeSource，并核对制品摘要和消费者 class 在切换前后不变。第三次运行通过后才写入含 `rollbackRun` 的报告。此处只验证旧字节码与依赖回切。接入 2.0 专用 API 的业务还须还原调用方，重新构建并重启。任务失败时不保留旧的成功 runtime report。
 
 ## 范围与结果
 
@@ -93,3 +93,7 @@ python3 -B compatibility/core-binary-consumer/verify_symbols.py \
 ```
 
 CI 另从 `repo.maven.apache.org` 下载原版 1.3.1 Android/Compose AAR，先核对固定摘要，再用各自快照检查候选符号；报告保存在 `build/android-1.3.1-jvm-symbol-verification.json` 和 `build/compose-1.3.1-jvm-symbol-verification.json`。这是静态检查，不表示 APK 已执行 1.3.1 原版编译的 Android/Composable 字节码；现有设备 fixture 仍保留 1.1.0 / 1.3.0 编译来源。
+
+## 1.4.0
+
+1.4.0 夹具复用旧调用，并增加诊断注册、发布与关闭验证。三个公开 API 快照来自 v1.4.0 标签。选择原版 JAR 的参数为 `-Pflowbus.consumer.baselineVersion=1.4.0`。

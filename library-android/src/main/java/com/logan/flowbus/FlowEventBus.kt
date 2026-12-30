@@ -37,7 +37,7 @@ import kotlin.reflect.KClass
  * [FlowBusAndroid.configure]。
  */
 class FlowEventBus : ViewModel() {
-    private val bus = FlowBusAndroid.createFlowBus()
+    internal val bus = FlowBusAndroid.createFlowBus()
 
     /**
      * 观察当前来源的排障元数据，可在来源创建后安装；关闭句柄不取消业务订阅。

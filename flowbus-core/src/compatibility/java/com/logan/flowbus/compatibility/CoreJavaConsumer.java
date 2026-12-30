@@ -1,5 +1,10 @@
 package com.logan.flowbus.compatibility;
 
+import com.logan.flowbus.core.Events;
+import com.logan.flowbus.core.PublishResult;
+import com.logan.flowbus.core.SignalStream;
+import kotlinx.coroutines.channels.BufferOverflow;
+import com.logan.flowbus.core.ReplayEventStream;
 import com.logan.flowbus.core.EventKey;
 import com.logan.flowbus.core.EventKeyKt;
 import com.logan.flowbus.core.FlowBus;
@@ -10,6 +15,8 @@ import com.logan.flowbus.core.FlowBusPostOutcome;
 import com.logan.flowbus.core.FlowBusScope;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /** Java 调用方直接使用公开工厂和实例 API，不访问 Kotlin internal 构造器。 */
 public final class CoreJavaConsumer {
@@ -36,6 +43,18 @@ public final class CoreJavaConsumer {
         } finally {
             reopened.close();
         }
+        ReplayEventStream<Integer> stream = bus.stream(Events.replay("java.replay", Integer.class));
+        require(stream.tryPublish(12).getAccepted(), "Java publish rejected");
+        require(stream.asSource().peekLatest() == 12, "Java read-only view mismatch");
+        require(stream.consumeLatest() == 12 && stream.peekLatest() == null, "Java replay retained");
+        Function<Integer, PublishResult> publish = stream::tryPublish;
+        require(publish.apply(13).getAccepted() && stream.consumeLatest() == 13, "Java method reference lost payload");
+        SignalStream refresh = bus.stream(Events.signal("java.refresh", 0, BufferOverflow.SUSPEND));
+        require(refresh.tryPublish().getAccepted(), "Unexpected no-subscriber rejection");
+        Supplier<PublishResult> notify = refresh::tryPublish;
+        require(notify.get().getAccepted(), "Java zero-argument signal reference rejected");
+        require(refresh.inspect().getNormalBufferCapacity() == 0, "Signal buffer ignored");
+        require(refresh.inspect().getNormalOverflowPolicy() == BufferOverflow.SUSPEND, "Signal overflow ignored");
         verifyDiagnostics();
     }
 

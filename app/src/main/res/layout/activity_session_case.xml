@@ -1,0 +1,58 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/demo_canvas"
+    android:orientation="vertical">
+
+    <androidx.appcompat.widget.Toolbar
+        android:id="@+id/toolbar"
+        style="@style/DemoToolbar" />
+
+    <ScrollView
+        android:id="@+id/scrollSession"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout style="@style/DemoContent">
+            <TextView style="@style/DemoText.Body" android:text="@string/session_help" />
+
+            <LinearLayout style="@style/DemoPanel">
+                <TextView style="@style/DemoText.Label" android:text="@string/room_a" />
+                <TextView android:id="@+id/roomCountA" style="@style/DemoText.Result" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <Button android:id="@+id/sendA" style="@style/DemoAction"
+                        android:layout_width="0dp" android:layout_weight="1.2"
+                        android:layout_marginEnd="10dp" android:enabled="false"
+                        android:text="@string/room_send" />
+                    <Button android:id="@+id/toggleA" style="@style/DemoAction.Secondary"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:text="@string/room_close" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout style="@style/DemoPanel">
+                <TextView style="@style/DemoText.Label" android:text="@string/room_b" />
+                <TextView android:id="@+id/roomCountB" style="@style/DemoText.Result" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+                    <Button android:id="@+id/sendB" style="@style/DemoAction"
+                        android:layout_width="0dp" android:layout_weight="1.2"
+                        android:layout_marginEnd="10dp" android:enabled="false"
+                        android:text="@string/room_send" />
+                    <Button android:id="@+id/toggleB" style="@style/DemoAction.Secondary"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:text="@string/room_close" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView style="@style/DemoText.Note" android:text="@string/session_hint" />
+            <TextView
+                style="@style/DemoText.Label"
+                android:text="@string/demo_snippet"
+                android:layout_marginTop="24dp" />
+            <TextView android:id="@+id/tvRoomCode"
+                style="@style/DemoText.Code"
+                android:text="@string/demo_code_room" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

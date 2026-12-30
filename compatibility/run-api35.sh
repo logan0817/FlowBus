@@ -47,13 +47,9 @@ assert properties["sys.boot_completed"] == "1", properties
 PY
 adb -s emulator-5554 shell input keyevent 224
 adb -s emulator-5554 shell wm dismiss-keyguard
-adb -s emulator-5554 shell settings put global window_animation_scale 0
-adb -s emulator-5554 shell settings put global transition_animation_scale 0
-adb -s emulator-5554 shell settings put global animator_duration_scale 0
-adb -s emulator-5554 shell settings get global window_animation_scale
-adb -s emulator-5554 shell settings get global transition_animation_scale
-adb -s emulator-5554 shell settings get global animator_duration_scale
-ANDROID_SERIAL=emulator-5554 ./gradlew :library-android:connectedDebugAndroidTest --rerun :app:connectedReleaseAndroidTest --rerun --warning-mode=all
+python3 -B "$(dirname "$0")/verify_instrumentation.py" 35 \
+  bash "$(dirname "$0")/with-instrumentation-animations.sh" emulator-5554 \
+  env ANDROID_SERIAL=emulator-5554 ./gradlew :library-android:connectedDebugAndroidTest --rerun :app:connectedReleaseAndroidTest --rerun --warning-mode=all
 # 只使用本轮本地测试签名；不读取或上传生产密钥。
 FLOWBUS_TEST_KEYSTORE="$PWD/build/api35-signing/debug.keystore"
 mkdir -p "$(dirname "$FLOWBUS_TEST_KEYSTORE")"

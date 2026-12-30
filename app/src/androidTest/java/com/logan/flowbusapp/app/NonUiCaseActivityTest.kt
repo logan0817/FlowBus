@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.logan.flowbusapp.NonUiCaseActivity
 import com.logan.flowbusapp.R
 import com.logan.flowbusapp.testutil.ShellLaunchedActivityRule
+import com.logan.flowbusapp.testutil.recreateCurrentActivity
 import com.logan.flowbusapp.testutil.stableScrollTo
 import com.logan.flowbusapp.testutil.targetString
 import com.logan.flowbusapp.testutil.waitForTextContaining
@@ -53,5 +54,16 @@ class NonUiCaseActivityTest {
         onView(withId(R.id.tvUiResult)).check(
             matches(withText(containsString(targetString(R.string.non_ui_case_ui_result_done))))
         )
+    }
+
+    @Test
+    fun syncSurvivesRecreationAndCanStartAnotherRequest() {
+        onView(withId(R.id.btnStartSyncFlow)).perform(stableScrollTo(), click())
+        onView(isRoot()).perform(recreateCurrentActivity(NonUiCaseActivity::class.java))
+        onView(isRoot()).perform(waitForTextContaining(R.id.tvUiResult, targetString(R.string.non_ui_case_ui_result_done)))
+        onView(withId(R.id.tvRequest)).check(matches(withText(targetString(R.string.sync_request, 1))))
+        onView(withId(R.id.btnStartSyncFlow)).perform(stableScrollTo(), click())
+        onView(withId(R.id.tvRequest)).check(matches(withText(targetString(R.string.sync_request, 2))))
+        onView(isRoot()).perform(waitForTextContaining(R.id.tvUiResult, targetString(R.string.non_ui_case_ui_result_done)))
     }
 }

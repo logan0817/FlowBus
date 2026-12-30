@@ -19,5 +19,10 @@
     "coreSha256": "c28674aac6e420fc31ee04c6baddccd9371c12087fe421ac686a9f86791d0df4",
     "androidSha256": "bb3db06162d21f4c4f12fb797f40c89522c34d27a1c4a2acca131fc8a8940615",
     "composeSha256": "a6a6f2a38aec6c8cee1bcbfdc935f50b74f5add57cc302e0b912fc4f60a91ef3"
+  },
+  "1.4.0": {
+    "coreSha256": "503fa89c605755dd15adc8f530211ef62c1ca508708a80614c14a6a33e531bb0",
+    "androidSha256": "90f958f9cc1b155ec8bd900db48d3b59a4e37f34573929af826014ac239dbd6f",
+    "composeSha256": "a6a6f2a38aec6c8cee1bcbfdc935f50b74f5add57cc302e0b912fc4f60a91ef3"
   }
 }

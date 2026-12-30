@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.*
 class Workload(private val adapter: String, private val scenario: String) {
     data class Result(val sent: Long, val received: Long, val digest: Long)
     private val key = eventKey<Int>("benchmark.event")
-    private val overflow = if (scenario in listOf("active1", "active8", "slowSuspend", "producers"))
+    private val overflow = if (scenario in listOf("active1", "inlineBatch", "active8", "slowSuspend", "producers"))
         BufferOverflow.SUSPEND else BufferOverflow.DROP_OLDEST
     private val bus = FlowBus(FlowBusConfig(overflowPolicy = overflow))
     private val normal = MutableSharedFlow<Int>(extraBufferCapacity = 64, onBufferOverflow = overflow)
@@ -60,8 +60,9 @@ class Workload(private val adapter: String, private val scenario: String) {
         val expected = if (scenario == "slowDrop") listOf(-1) + (64 until 128) else (0 until 128).toList()
         val received = List(count) { mutableListOf<Int>() }
         // 直接 SharedFlow 与 bus.flow 都在首次挂起前建立底层订阅。
+        val dispatcher = if (scenario == "inlineBatch") Dispatchers.Unconfined else Dispatchers.Default
         val collectors = received.map { values ->
-            launch(Dispatchers.Default, start = CoroutineStart.UNDISPATCHED) {
+            launch(dispatcher, start = CoroutineStart.UNDISPATCHED) {
                 stream.take(expected.size).collect { value ->
                     values += value
                     if (slow && values.size == 1) {

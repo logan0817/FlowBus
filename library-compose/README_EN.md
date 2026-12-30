@@ -2,7 +2,9 @@
 
 # FlowBus Compose
 
-`flowbus-compose` is an optional Jetpack Compose artifact. `FlowBusEffect` collects events while an explicit owner is in its active lifecycle state. The module depends on core, Compose runtime, and Lifecycle, without Material, Compose UI, or Navigation. Neither `flowbus-core` nor `flowbus` transitively adds it.
+**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+
+`flowbus-compose` is an optional Jetpack Compose artifact. `FlowBusEffect` collects events while an explicit owner is in its active lifecycle state. Version 1.4.0 uses core, Compose runtime and Lifecycle. The development build also uses Compose UI for the default owner. Material and Navigation remain optional. Neither `flowbus-core` nor `flowbus` transitively adds it.
 
 ## Installation
 

@@ -133,7 +133,7 @@ object DefaultFlowBus {
     }
 
     /**
-     * 删除指定 [FlowBusOwner] 对应的 scoped bus。
+     * 独占句柄只关闭当前总线的同一代会话，普通 [FlowBusOwner] 按名称清理。
      */
     fun removeScope(owner: FlowBusOwner) {
         raw().removeScope(owner)

@@ -3,6 +3,7 @@ package com.logan.flowbusapp.app
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isCompletelyDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
@@ -26,6 +27,7 @@ class GlobalCaseActivityTest {
 
     @Test
     fun clickSendGlobalRefresh_updatesResultAndTrace() {
+        onView(withText(R.string.sub_global)).check(matches(isCompletelyDisplayed()))
         onView(withId(R.id.btnSendGlobalRefresh)).perform(stableScrollTo(), click())
         onView(isRoot()).perform(
             waitForTextContaining(
@@ -34,6 +36,7 @@ class GlobalCaseActivityTest {
             )
         )
 
+        onView(withId(R.id.tvInboxTrace)).check(matches(withText(containsString(targetString(R.string.inbox_done)))))
         onView(withId(R.id.tvGlobalCaseResult)).check(
             matches(
                 withText(

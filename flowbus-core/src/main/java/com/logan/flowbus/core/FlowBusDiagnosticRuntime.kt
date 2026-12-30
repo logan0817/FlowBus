@@ -2,6 +2,9 @@ package com.logan.flowbus.core
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.InternalCoroutinesApi
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.collect
@@ -100,9 +103,11 @@ internal class FlowBusDiagnosticSession(private val stream: FlowBusStreamDiagnos
     val subscriptionId = FlowBusDiagnosticRuntime.nextId()
     private var started = false
 
-    fun start(onSubscribed: (() -> Unit)?) {
+    fun start(context: CoroutineContext, onSubscribed: (() -> Unit)?) {
         started = true
         stream.runtime.publish { FlowBusDiagnosticEvent.SubscriptionStarted(stream.channel, subscriptionId) }
+        // Started 观察器可能同步取消当前收集。已登记的订阅仍需在 finally 报告退出。
+        context.ensureActive()
         try {
             onSubscribed?.invoke()
         } catch (error: Exception) {
@@ -155,7 +160,8 @@ internal class FlowBusDiagnosticFlow<T>(
         val session = FlowBusDiagnosticSession(stream)
         var failure: Throwable? = null
         try {
-            upstream { session.start(onSubscribed) }.collect { onValue(it, session) }
+            val context = currentCoroutineContext()
+            upstream { session.start(context, onSubscribed) }.collect { onValue(it, session) }
         } catch (error: Throwable) {
             failure = error
             throw error

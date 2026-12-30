@@ -2,6 +2,24 @@
 
 [项目首页](README.md) · [文档索引](docs/README.md)
 
+## 2.0 开发版接入问题
+
+| 现象 | 先检查 | 处理方式 |
+|---|---|---|
+| 找不到 event、eventBus 或 FlowBusEffect | 使用方实际解析的模块和版本 | 按[快速开始](docs/quick-start-2.0.md)配置本地快照。Android 与 Compose 分别添加相应坐标 |
+| Java 找不到 get 或 getEventBus | 是否复制了早期开发版的生成方法 | 使用 `FlowBusJava.eventBus(activity).stream(spec)`。Kotlin 仍用 `activity.eventBus[spec]` |
+| 提示 `type` 或 `mode` 冲突 | 报错中的事件名、作用域及已绑定值 → 请求值 | 收发两端共享同一声明。不同含义的事件拆名，移除流后原配置仍保留 |
+| `awaitSubscribed()` 一直等待 | 接收方是否已 STARTED，调用协程是否阻塞了主线程 | 只在独立协程等待，给一次性验证设置超时。接收方生命周期结束时处理取消 |
+| `tryPublish` 返回拒绝 | 查看 `rejectionReason` 和缓冲策略 | 零缓冲普通事件在有订阅者时用独立协程调用 `emit`。不要在自己的串行回调内等待同一流腾出空间 |
+
+## 2.0 开发版事件未收到或重复回放
+
+1. 核对发送端和接收端的来源。旧 Android 全局使用 `FlowBusAndroid.legacyGlobal`，新版默认使用 `FlowBus.global`。Activity 与 Fragment 各自的 ViewModelStore 也可能不同。
+   收发两端可调用 `diagnosticChannel()`，依次比较 `busId`、`storeId` 和 `flowId`。只记录数字，避免打印业务名称。仅存在旧 API 的另一种分流时，查询可能返回 `null`。共享作用域重建后，旧订阅仍可能留在旧流上，详情见[流身份对照](docs/migration-2.0.md#对照收发两端的流身份)。
+2. 普通事件不补发。在接收方检查生命周期和 `isSubscribed`，需要等待就绪时在协程中调用 `awaitSubscribed()`。发送结果的 `accepted` 无法证明回调已执行。
+3. 重新进入 STARTED 会重新选择有效历史。只要实时更新时用 `ReplayMode.NONE`，最近一条用 `LATEST`。检查 TTL、是否调用过 `consumeLatest()` 以及原作用域是否已被重建。
+4. 遇到绑定冲突，核对名称、值类型、普通或回放模式、缓冲策略及 TTL。旧通道新增 TTL 需要使用新名称或来源。详见[迁移指南](docs/migration-2.0.md)。
+
 ## 1. `gradlew` 无法执行
 
 如果你在 macOS / Linux 上遇到：

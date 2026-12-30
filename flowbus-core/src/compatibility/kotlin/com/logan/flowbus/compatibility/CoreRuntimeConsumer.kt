@@ -8,6 +8,7 @@ import com.logan.flowbus.core.FlowBusDiagnosticEvent
 import com.logan.flowbus.core.FlowBusDiagnosticFailurePhase
 import com.logan.flowbus.core.FlowBusDiagnosticPublishMode
 import com.logan.flowbus.core.FlowBusErrorHandler
+import com.logan.flowbus.core.PublishResult
 import kotlinx.coroutines.channels.BufferOverflow
 import com.logan.flowbus.core.collectSuspendingOn
 import com.logan.flowbus.core.collectStickySuspending
@@ -15,6 +16,12 @@ import com.logan.flowbus.core.collectSuspending
 import com.logan.flowbus.core.emitOn
 import com.logan.flowbus.core.eventChannel
 import com.logan.flowbus.core.eventKey
+import com.logan.flowbus.core.event
+import com.logan.flowbus.core.observe
+import com.logan.flowbus.core.awaitAllSubscribed
+import com.logan.flowbus.core.signal
+import com.logan.flowbus.core.replayEvent
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -44,6 +51,42 @@ object CoreRuntimeConsumer {
         CoreJavaConsumer.verify()
         runBlocking {
             withTimeout(5_000) {
+                val login = FlowBus.global[event<String>("consumer.login")]
+                val received = CompletableDeferred<String>()
+                val subscription = login.asSource().observe(this) { received.complete(it) }
+                try {
+                    check(subscription.awaitSubscribed() == 1L)
+                    val identity = checkNotNull(login.asSource().diagnosticChannel())
+                    check(!identity.isSticky && identity == login.diagnosticChannel())
+                    check(login.tryPublish("signed-in").accepted)
+                    check(received.await() == "signed-in")
+                } finally {
+                    subscription.cancelAndJoin()
+                }
+                val updates = FlowBus()[signal("consumer.signal", buffer = 0, overflow = BufferOverflow.SUSPEND)]
+                val first = CompletableDeferred<Unit>()
+                val second = CompletableDeferred<Unit>()
+                val a = updates.observe(this) { first.complete(Unit) }
+                val b = updates.asSource().observe(this) { second.complete(Unit) }
+                try {
+                    awaitAllSubscribed(a, b)
+                    check(!updates.tryPublish().accepted)
+                    val notify: () -> PublishResult = updates::tryPublish
+                    check(!notify().accepted)
+                    updates.emit()
+                    first.await()
+                    second.await()
+                } finally {
+                    a.cancelAndJoin()
+                    b.cancelAndJoin()
+                }
+                val sync = FlowBus()[replayEvent<Int>("sync", replay = 2, ttl = 5.minutes)]
+                sync.emit(1)
+                sync.emit(2)
+                check(sync.replayCache() == listOf(1, 2))
+                check(sync.consumeLatest() == 2 && sync.peekLatest() == null)
+                val publish: (Int) -> PublishResult = sync::tryPublish
+                check(publish(3).accepted && sync.consumeLatest() == 3)
                 verifyNormalAndSticky()
                 verifyScopedOwnership()
                 verifyCollectorsAndChannel()

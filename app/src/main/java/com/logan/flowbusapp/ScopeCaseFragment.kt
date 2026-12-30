@@ -1,16 +1,13 @@
 package com.logan.flowbusapp
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
-import com.logan.flowbus.collectEvent
-import com.logan.flowbus.eventFlowFrom
-import com.logan.flowbus.postEventTo
-import com.logan.flowbus.postScopedEvent
-import com.logan.flowbus.scopedEventFlow
+import com.logan.flowbus.core.event
+import com.logan.flowbus.eventBus
+import com.logan.flowbus.observe
 import com.logan.flowbusapp.databinding.FragmentScopeCaseBinding
 import com.logan.flowbusapp.event.ActivityEvent
 import com.logan.flowbusapp.event.FragmentEvent
@@ -21,6 +18,7 @@ import java.util.Locale
 class ScopeCaseFragment : Fragment() {
 
     companion object {
+        private val panelEvent = event<FragmentEvent>("demo.panel")
         private const val EVENT_FRAGMENT_PANEL_REFRESH = "fragment-panel-refresh"
     }
 
@@ -47,39 +45,38 @@ class ScopeCaseFragment : Fragment() {
 
     private fun setListeners() {
         binding.btnRefreshCurrentPanel.setOnClickListener {
-            postScopedEvent(FragmentEvent(EVENT_FRAGMENT_PANEL_REFRESH))
+            eventBus[panelEvent].tryPublish(FragmentEvent(EVENT_FRAGMENT_PANEL_REFRESH))
         }
         binding.btnSendLocalMessageToHost.setOnClickListener {
-            binding.tvFragmentPanelState.text = withTimestamp(getString(R.string.scope_fragment_state_message_sent))
+            binding.tvFragmentPanelState.text = getString(R.string.scope_fragment_state_message_sent)
             binding.tvFragmentLog.text = withTimestamp(getString(R.string.scope_fragment_log_message_sent))
-            binding.tvFragmentScopeHint.text = withTimestamp(getString(R.string.scope_fragment_hint_fragment_to_host))
-            postEventTo(owner = requireActivity(), event = ActivityEvent(ScopeCaseActivity.EVENT_FRAGMENT_TO_HOST))
+            binding.tvFragmentScopeHint.text = getString(R.string.scope_fragment_hint_fragment_to_host)
+            requireActivity().eventBus[ScopeCaseActivity.hostEvent].tryPublish(ActivityEvent(ScopeCaseActivity.EVENT_FRAGMENT_TO_HOST))
         }
     }
 
-    @SuppressLint("SetTextI18n")
     private fun subscribeScopeEvents() {
-        viewLifecycleOwner.collectEvent(eventFlowFrom<ActivityEvent>(owner = requireActivity())) { event ->
+        requireActivity().eventBus[ScopeCaseActivity.hostEvent].observe(viewLifecycleOwner) { event ->
             when (event.message) {
                 ScopeCaseActivity.EVENT_ACTIVITY_TOOLBAR_REFRESH -> {
                     binding.tvFragmentScopeHint.text =
-                        withTimestamp(getString(R.string.scope_fragment_hint_activity_event))
+                        getString(R.string.scope_fragment_hint_activity_event)
                 }
 
                 ScopeCaseActivity.EVENT_FRAGMENT_TO_HOST -> {
                     binding.tvFragmentScopeHint.text =
-                        withTimestamp(getString(R.string.scope_fragment_hint_fragment_to_host))
+                        getString(R.string.scope_fragment_hint_fragment_to_host)
                 }
             }
         }
 
-        viewLifecycleOwner.collectEvent(scopedEventFlow<FragmentEvent>()) { event ->
+        eventBus[panelEvent].observe(viewLifecycleOwner) { event ->
             if (event.message != EVENT_FRAGMENT_PANEL_REFRESH) {
-                return@collectEvent
+                return@observe
             }
-            binding.tvFragmentPanelState.text = withTimestamp(getString(R.string.scope_fragment_state_refreshed))
+            binding.tvFragmentPanelState.text = getString(R.string.scope_fragment_state_refreshed)
             binding.tvFragmentLog.text = withTimestamp(getString(R.string.scope_fragment_log_refreshed))
-            binding.tvFragmentScopeHint.text = withTimestamp(getString(R.string.scope_fragment_hint_fragment_event))
+            binding.tvFragmentScopeHint.text = getString(R.string.scope_fragment_hint_fragment_event)
         }
     }
 

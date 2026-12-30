@@ -1,0 +1,43 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/demo_canvas"
+    android:orientation="vertical">
+
+    <include android:id="@+id/brand" layout="@layout/home_brand" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp">
+
+        <ScrollView
+            android:id="@+id/scrollHomeTools"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="4"
+            android:layout_marginEnd="24dp">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingBottom="24dp">
+                <include android:id="@+id/signal" layout="@layout/home_signal" />
+                <include android:id="@+id/tools" layout="@layout/home_tools" />
+            </LinearLayout>
+        </ScrollView>
+
+        <ScrollView
+            android:id="@+id/scrollHomeContent"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="5"
+            android:clipToPadding="false"
+            android:paddingBottom="24dp">
+            <include android:id="@+id/examples" layout="@layout/home_examples" />
+        </ScrollView>
+    </LinearLayout>
+</LinearLayout>

@@ -1,0 +1,20 @@
+<resources>
+    <color name="demo_canvas">#F3F6F8</color>
+    <color name="demo_ink">#142431</color>
+    <color name="demo_body">#4D6170</color>
+    <color name="demo_panel">#FFFFFF</color>
+    <color name="demo_line">#E1E9ED</color>
+    <color name="demo_accent">#006C60</color>
+    <color name="demo_on_accent">#FFFFFF</color>
+    <color name="demo_soft">#DDF5EE</color>
+    <color name="demo_blue">#235FB6</color>
+    <color name="demo_sky">#E6EFFD</color>
+    <color name="demo_violet">#6D49C2</color>
+    <color name="demo_iris">#F0EBFF</color>
+    <color name="demo_orange">#9B5317</color>
+    <color name="demo_sand">#FFF0DE</color>
+    <color name="demo_code">#132737</color>
+    <color name="demo_code_ink">#BCF6DE</color>
+    <color name="demo_hero_ink">#FFFFFF</color>
+    <color name="demo_mint">#93F6D4</color>
+</resources>

@@ -2,6 +2,25 @@
 
 ## 未发布
 
+### 2.0.0
+
+- 修复旧 Java 发送方可向不同类型的通道写入错误值，导致回放消费抛错并丢失原历史的问题。发送值与运行时类型不匹配时，发送端抛出 `IllegalArgumentException`。
+- Demo 首页在 720dp 及以上窗口使用双栏布局，详情页限制阅读宽度。新增[独立会话迁移演练](compatibility/session-migration/README.md)，覆盖恢复 1.4.0 调用后重新编译和启动。
+- 修复旧会话永久关闭后仍有挂起发送时，同名新会话首次写入前可能读到旧缓存、通道和诊断信息的问题。详见[发布说明草稿](docs/release-notes-2.0.0.md)。
+- 新增 Java 来源入口 `FlowBusJava.eventBus(owner)`。早期 2.0 Java 调用方将 `bus.get(spec)` 改为 `bus.stream(spec)`，将 `EventSourceAndroidKt.getEventBus(owner)` 改为新入口。Kotlin 用法和 1.4.0 入口保留。
+- 类型冲突显示作用域及已绑定和请求的类型。新增[开发版快速开始](docs/quick-start-2.0.md)及从中英文文档生成的独立消费者。
+
+- 修复 `bindTo(job)` 登记期间关闭等待回滚导致生命周期绑定丢失的问题。清理任务移交后，关闭的句柄不再通过清理闭包保留旧 store。
+- 新增 `awaitAllSubscribed`，等待多个订阅同时活跃。信号支持缓冲与溢出策略，经过泛型转发时保持相同的信号视图。通道配置冲突显示已绑定值与请求值。
+- **行为变化**　`removeScope(owner)` 在 owner 为独占句柄时只关闭本总线登记的原句柄，防止过期句柄误删同名新会话。需要按名称清理时传入字符串或普通命名 owner。
+- 示例应用增加双会话隔离、同步回执时间线和诊断筛选。登录与后台任务迁移到独占作用域。接入指南用同一信号驱动 Kotlin、Java 与 Compose 三个订阅，支持复制示例。
+- 重构示例应用的浅色与深色界面，统一系统栏与页面背景。首页支持直接发送信号，新增限时回放实验、订阅身份与错误说明，以及 Kotlin、Java、Compose 接入示例。
+- 新增 `EventSource.diagnosticChannel()`，可从只读源核对当前流与诊断记录的身份。修复诊断观察器在登记通知中同步取消收集后仍触发业务就绪回调的问题。
+- 新增 event、signal、replayEvent 声明与统一来源访问，支持只读视图、订阅就绪等待、历史选择和 TTL。
+- Android 增加 owner.eventBus、旧全局适配与 Java 监听。Compose 新入口默认从 Compose UI 获取 owner。旧 Android 全局和 Core 全局保持隔离。
+- Java 无参监听支持只读信号源。使用旧开发版 `SignalStream` 与 `Runnable` 重载的项目需重新编译。新 `observe(scope)` 要求作用域包含 `Job`，配置冲突会指出首个不匹配字段。
+- 普通事件返回只读 Flow。依赖 MutableSharedFlow 强转的代码需迁移到 inspect 或订阅就绪通知。详见[迁移指南](docs/migration-2.0.md)。
+
 - 新增 `peekStickyLatest`，同步读取最新 sticky replay 并保留完整缓存，覆盖 core 实例、共享/owned scope、默认单例、命名 channel，以及 Android 全局、owner 和 Java 入口。未知 core 通道/scope 不创建登记，默认单例未初始化时不触发初始化；Android 首次来源获取仍可能创建 `FlowEventBus`。用法与并发边界见 [core](flowbus-core/README.md#sticky-peek) / [Android](library-android/README.md#sticky-peek)。
 - 收紧 Java 可见的 `EventKey` 构造器泛型约束，拒绝泛型值类型与运行时类型矛盾的源代码，保留原构造器 JVM 描述符及 getter 类型。推荐继续使用 `eventKey` 工厂；历史已编译的不安全调用不会因此自动获得运行时校验。
 - 修复 Compose 消费者非协作取消验证的失败清理顺序，在退出超时作用域前释放等待门闩；增加两个非协作分支的失败注入，保留原有十一阶段验收。

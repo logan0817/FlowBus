@@ -69,6 +69,23 @@ fun Project.remoteMavenPublicationRequested(): Boolean =
     }
 
 subprojects {
+    // AGP 8.6 的 Dokka 同时加载 JDK 和 Android 索引。两者都声明 java.lang，
+    // 同一份源码可能生成不同的外链。仅在 Android 文档归档时统一这类链接。
+    plugins.withId("com.android.library") {
+        tasks.withType<org.gradle.jvm.tasks.Jar>().configureEach {
+            if (name == "javaDocReleaseJar") {
+                filteringCharset = "UTF-8"
+                filesMatching("**/*.html") {
+                    filter { line: String ->
+                        line.replace(
+                            "href=https://docs.oracle.com/javase/8/docs/api/java/lang/",
+                            "href=https://developer.android.com/reference/kotlin/java/lang/"
+                        )
+                    }
+                }
+            }
+        }
+    }
     if (path in centralPublications) {
         afterEvaluate {
             tasks.named("createStagingRepository").configure {

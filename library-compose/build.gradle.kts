@@ -50,6 +50,7 @@ dependencies {
     api(projects.flowbusCore)
     api(libs.lifecycle.runtime)
     api(libs.compose.runtime)
+    implementation(libs.compose.ui)
 }
 
 signing {
@@ -80,20 +81,6 @@ mavenPublishing {
         description.set("Optional lifecycle-aware Jetpack Compose effects for FlowBus.")
         inceptionYear.set("2026")
         url.set(providers.gradleProperty("POM_URL"))
-        licenses {
-            license {
-                name.set(providers.gradleProperty("POM_LICENSE_NAME"))
-                url.set(providers.gradleProperty("POM_LICENSE_URL"))
-                distribution.set("repo")
-            }
-        }
-        developers {
-            developer {
-                id.set(providers.gradleProperty("POM_DEVELOPER_ID"))
-                name.set(providers.gradleProperty("POM_DEVELOPER_NAME"))
-                email.set(providers.gradleProperty("POM_DEVELOPER_EMAIL"))
-            }
-        }
         scm {
             url.set(providers.gradleProperty("POM_SCM_URL"))
             connection.set(providers.gradleProperty("POM_SCM_CONNECTION"))

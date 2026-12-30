@@ -17,7 +17,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runCurrent
@@ -67,7 +66,7 @@ class InstanceCollectEventTest {
             owner.registry.currentState = Lifecycle.State.DESTROYED
             runCurrent()
             assertTrue(job.isCompleted)
-            assertEquals(0, (bus.flow(key) as MutableSharedFlow<Int>).subscriptionCount.value)
+            assertEquals(0, bus.inspectChannel(key)?.normalSubscriptionCount)
         } finally {
             job.cancelAndJoin()
             Dispatchers.resetMain()

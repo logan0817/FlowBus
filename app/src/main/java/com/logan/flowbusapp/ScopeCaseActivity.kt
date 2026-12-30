@@ -1,15 +1,10 @@
 package com.logan.flowbusapp
 
-import android.annotation.SuppressLint
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
-import com.logan.flowbus.collectEvent
-import com.logan.flowbus.postScopedEvent
-import com.logan.flowbus.scopedEventFlow
+import com.logan.flowbus.core.event
+import com.logan.flowbus.eventBus
+import com.logan.flowbus.observe
 import com.logan.flowbusapp.databinding.ActivityScopeCaseBinding
 import com.logan.flowbusapp.event.ActivityEvent
 import java.text.SimpleDateFormat
@@ -19,6 +14,7 @@ import java.util.Locale
 class ScopeCaseActivity : AppCompatActivity() {
 
     companion object {
+        val hostEvent = event<ActivityEvent>("demo.host")
         const val EVENT_ACTIVITY_TOOLBAR_REFRESH = "activity-toolbar-refresh"
         const val EVENT_FRAGMENT_TO_HOST = "fragment-to-host"
     }
@@ -29,9 +25,7 @@ class ScopeCaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         _binding = ActivityScopeCaseBinding.inflate(layoutInflater)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(binding.root)
-        setupInsets()
+        showDemo(binding.root, R.string.demo_scope)
         initView()
         renderInitialState()
         setListeners()
@@ -46,26 +40,14 @@ class ScopeCaseActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.toolbar.updatePadding(top = insets.top)
-            binding.scrollScopeContent.updatePadding(bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.scope_case_title)
-    }
-
     private fun renderInitialState() {
         binding.tvHostToolbarState.text = getString(R.string.scope_host_state_waiting)
         binding.tvHostLog.text = getString(R.string.scope_host_log_waiting)
         binding.tvHostScopeHint.text = getString(R.string.scope_host_hint_waiting)
     }
 
-    @SuppressLint("SetTextI18n")
     private fun subscribeScopeEvents() {
-        collectEvent(scopedEventFlow<ActivityEvent>()) { event ->
+        eventBus[hostEvent].observe(this) { event ->
             when (event.message) {
                 EVENT_ACTIVITY_TOOLBAR_REFRESH -> renderHostActivityRefresh()
                 EVENT_FRAGMENT_TO_HOST -> renderFragmentMessageArrived()
@@ -75,20 +57,20 @@ class ScopeCaseActivity : AppCompatActivity() {
 
     private fun setListeners() {
         binding.btnNotifyActivityToolbar.setOnClickListener {
-            postScopedEvent(ActivityEvent(EVENT_ACTIVITY_TOOLBAR_REFRESH))
+            eventBus[hostEvent].tryPublish(ActivityEvent(EVENT_ACTIVITY_TOOLBAR_REFRESH))
         }
     }
 
     private fun renderHostActivityRefresh() {
-        binding.tvHostToolbarState.text = withTimestamp(getString(R.string.scope_host_state_toolbar_refreshed))
+        binding.tvHostToolbarState.text = getString(R.string.scope_host_state_toolbar_refreshed)
         binding.tvHostLog.text = withTimestamp(getString(R.string.scope_host_log_activity_refreshed))
-        binding.tvHostScopeHint.text = withTimestamp(getString(R.string.scope_host_hint_activity_event))
+        binding.tvHostScopeHint.text = getString(R.string.scope_host_hint_activity_event)
     }
 
     private fun renderFragmentMessageArrived() {
-        binding.tvHostToolbarState.text = withTimestamp(getString(R.string.scope_host_state_fragment_message))
+        binding.tvHostToolbarState.text = getString(R.string.scope_host_state_fragment_message)
         binding.tvHostLog.text = withTimestamp(getString(R.string.scope_host_log_fragment_message))
-        binding.tvHostScopeHint.text = withTimestamp(getString(R.string.scope_host_hint_fragment_message))
+        binding.tvHostScopeHint.text = getString(R.string.scope_host_hint_fragment_message)
     }
 
     private fun withTimestamp(message: String): String {

@@ -26,6 +26,17 @@ class StickyCaseActivityTest {
     val rule = ShellLaunchedActivityRule(StickyCaseActivity::class.java)
 
     @Test
+    fun timedReplayExpiresIndependentlyOfSavedState() {
+        onView(withId(R.id.btnRememberLatestToolbarState)).perform(stableScrollTo(), click())
+        onView(withId(R.id.btnExpiry)).perform(stableScrollTo(), click())
+        onView(isRoot()).perform(recreateCurrentActivity(StickyCaseActivity::class.java))
+        onView(isRoot()).perform(waitForTextContaining(
+            R.id.tvExpiry, targetString(R.string.expiry_end), timeoutMs = 15_000L
+        ))
+        onView(withId(R.id.tvStickyReplayHint)).check(matches(withText(R.string.sticky_case_hint_replayed)))
+    }
+
+    @Test
     fun clickRememberLatestToolbarState_updatesStickyResultPanels() {
         onView(withId(R.id.btnRememberLatestToolbarState)).perform(stableScrollTo(), click())
 

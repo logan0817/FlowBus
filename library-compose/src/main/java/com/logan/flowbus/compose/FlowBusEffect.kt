@@ -3,11 +3,44 @@ package com.logan.flowbus.compose
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.logan.flowbus.core.EventKey
 import com.logan.flowbus.core.FlowBus
+import com.logan.flowbus.core.EventSource
+import com.logan.flowbus.core.ReplayEventSource
+import com.logan.flowbus.core.ReplayMode
+
+/** 相同来源和声明的重组只更新回调。观察方退出不会关闭来源。 */
+@Composable
+fun <T : Any> FlowBusEffect(
+    source: EventSource<T>,
+    owner: LifecycleOwner = LocalLifecycleOwner.current,
+    minState: Lifecycle.State = Lifecycle.State.STARTED,
+    onSubscribed: (() -> Unit)? = null,
+    onReceived: suspend (T) -> Unit
+) {
+    require(minState.isAtLeast(Lifecycle.State.CREATED)) { "Invalid lifecycle threshold $minState" }
+    val currentCallback = rememberUpdatedState(onReceived)
+    val currentNotification = rememberUpdatedState(onSubscribed)
+    LaunchedEffect(source, owner, minState) {
+        owner.repeatOnLifecycle(minState) {
+            source.collect(onSubscribed = { currentNotification.value?.invoke() }) { currentCallback.value(it) }
+        }
+    }
+}
+
+@Composable
+fun <T : Any> FlowBusEffect(
+    source: ReplayEventSource<T>,
+    replay: ReplayMode,
+    owner: LifecycleOwner = LocalLifecycleOwner.current,
+    minState: Lifecycle.State = Lifecycle.State.STARTED,
+    onSubscribed: (() -> Unit)? = null,
+    onReceived: suspend (T) -> Unit
+) = FlowBusEffect(source.withReplay(replay), owner, minState, onSubscribed, onReceived)
 
 /**
  * 在 [owner] 的活跃生命周期内，按顺序收集显式 [from] 来源的事件。

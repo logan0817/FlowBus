@@ -2,10 +2,6 @@ package com.logan.flowbusapp
 
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -15,11 +11,11 @@ import com.logan.flowbus.core.FlowBusDiagnosticEvent
 import com.logan.flowbus.core.FlowBusDiagnosticRegistration
 import com.logan.flowbus.core.FlowBusErrorHandler
 import com.logan.flowbus.core.FlowBusLogger
-import com.logan.flowbus.core.eventKey
+import com.logan.flowbus.core.signal
 import com.logan.flowbusapp.databinding.ActivityDiagnosticsCaseBinding
+import java.util.ArrayDeque
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.launch
-import java.util.ArrayDeque
 
 /** 用页面独占的两个来源复现排障场景，不修改应用其他示例的全局配置。 */
 class DiagnosticsCaseActivity : AppCompatActivity() {
@@ -31,9 +27,10 @@ class DiagnosticsCaseActivity : AppCompatActivity() {
     )
     private val source = FlowBus(config)
     private val otherSource = FlowBus(config)
-    private val channel = eventKey<Unit>("diagnostics.command")
-    private val offlineChannel = eventKey<Unit>("diagnostics.offline")
-    private val records = ArrayDeque<String>()
+    private val channel = signal("diagnostics.command")
+    private val offlineChannel = signal("diagnostics.offline")
+    private data class Record(val route: String, val details: String, val issue: Boolean)
+    private val records = ArrayDeque<Record>()
     private var registrations = emptyList<FlowBusDiagnosticRegistration>()
     private var _binding: ActivityDiagnosticsCaseBinding? = null
     private val binding get() = requireNotNull(_binding)
@@ -41,31 +38,29 @@ class DiagnosticsCaseActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         _binding = ActivityDiagnosticsCaseBinding.inflate(layoutInflater)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        setContentView(binding.root)
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
-            val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.toolbar.updatePadding(top = insets.top)
-            binding.scrollDiagnosticsContent.updatePadding(bottom = insets.bottom)
-            WindowInsetsCompat.CONSUMED
-        }
-        setSupportActionBar(binding.toolbar)
-        supportActionBar?.title = getString(R.string.diagnostics_case_title)
+        showDemo(binding.root, R.string.demo_diagnostics)
         registrations = listOf(
             source.observeDiagnostics { event -> appendRecord("A", event) },
             otherSource.observeDiagnostics { event -> appendRecord("B", event) }
         )
+        binding.onlyIssues.setOnCheckedChangeListener { _, _ -> renderRecords() }
+        binding.showDetails.setOnCheckedChangeListener { _, _ -> renderRecords() }
+        binding.btnClearLog.setOnClickListener {
+            records.clear()
+            binding.tvDiagnosticsLog.text = ""
+            binding.tvOutcome.setText(R.string.diag_prompt)
+        }
         setReady(false)
-        binding.btnDiagnosticsNoSubscriber.setOnClickListener { source.post(offlineChannel, Unit) }
-        binding.btnDiagnosticsWrongSource.setOnClickListener { otherSource.post(channel, Unit) }
-        binding.btnDiagnosticsRejected.setOnClickListener { source.post(channel, Unit) }
+        binding.btnDiagnosticsNoSubscriber.setOnClickListener { source[offlineChannel].tryPublish() }
+        binding.btnDiagnosticsWrongSource.setOnClickListener { otherSource[channel].tryPublish() }
+        binding.btnDiagnosticsRejected.setOnClickListener { source[channel].tryPublish() }
         binding.btnDiagnosticsCallback.setOnClickListener {
-            lifecycleScope.launch { source.emit(channel, Unit) }
+            lifecycleScope.launch { source[channel].emit() }
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 try {
-                    source.collectSuspending(channel, onSubscribed = { setReady(true) }) {
+                    source[channel].collect(onSubscribed = { setReady(true) }) {
                         throw IllegalStateException()
                     }
                 } finally {
@@ -80,6 +75,13 @@ class DiagnosticsCaseActivity : AppCompatActivity() {
         currentBinding.btnDiagnosticsWrongSource.isEnabled = ready
         currentBinding.btnDiagnosticsRejected.isEnabled = ready
         currentBinding.btnDiagnosticsCallback.isEnabled = ready
+        val stream = source[channel]
+        stream.diagnosticChannel()?.let { route ->
+            currentBinding.tvRoute.text = getString(
+                R.string.diag_route, route.busId, route.storeId, route.flowId,
+                stream.inspect()?.normalSubscriptionCount ?: 0
+            )
+        }
         currentBinding.tvDiagnosticsState.setText(
             if (ready) R.string.diagnostics_case_ready else R.string.diagnostics_case_inactive
         )
@@ -99,13 +101,32 @@ class DiagnosticsCaseActivity : AppCompatActivity() {
             is FlowBusDiagnosticEvent.EmitFailed -> "EmitFailed: ${event.exceptionType}"
         }
         // 仅保存有界文本元数据，不保留事件、owner 或 Throwable；所有列表/UI 更新回到主线程。
-        val line = "$label bus=${channel.busId}, flow=${channel.flowId}, ${channel.eventName}\n$details"
+        val route = "$label bus=${channel.busId}, flow=${channel.flowId}, ${channel.eventName}"
+        val outcome = when {
+            event is FlowBusDiagnosticEvent.Failure -> getString(R.string.diag_fail)
+            event !is FlowBusDiagnosticEvent.Published -> null
+            label == "B" -> getString(R.string.diag_wrong, channel.busId)
+            !event.result.accepted -> getString(R.string.diag_full)
+            event.result.subscriptionCount == 0 -> getString(R.string.diag_offline)
+            else -> null
+        }
         runOnUiThread {
             val currentBinding = _binding ?: return@runOnUiThread
-            if (records.size == 40) records.removeFirst()
-            records.addLast(line)
-            currentBinding.tvDiagnosticsLog.text = records.joinToString("\n\n")
+            if (outcome != null) currentBinding.tvOutcome.text = outcome
+            if (records.size == 40) records.removeLast()
+            val issue = outcome != null || event is FlowBusDiagnosticEvent.EmitFailed ||
+                event is FlowBusDiagnosticEvent.EmitCancelled
+            records.addFirst(Record(route, details, issue))
+            renderRecords()
         }
+    }
+
+    private fun renderRecords() {
+        val issuesOnly = binding.onlyIssues.isChecked
+        val showRoute = binding.showDetails.isChecked
+        binding.tvDiagnosticsLog.text = records.asSequence()
+            .filter { !issuesOnly || it.issue }
+            .joinToString("\n\n") { if (showRoute) "${it.route}\n${it.details}" else it.details }
     }
 
     override fun onDestroy() {

@@ -15,7 +15,7 @@ tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach 
     kotlinOptions.jvmTarget = "1.8"
 }
 
-// 原版只从 Maven Central 解析；同坐标候选以绝对文件路径加入第二次运行。
+// 原版只从 Maven Central 解析。仅中间一次运行使用候选，最后在新 JVM 中恢复原版。
 val releasedCore = configurations.create("releasedCore") {
     isCanBeResolved = true
     isCanBeConsumed = false
@@ -40,6 +40,7 @@ fun compiledClasses(): Map<String, String> = mainSourceSet.output.classesDirs.fi
     }.toMap().toSortedMap()
 
 var originalClasses: Map<String, String>? = null
+var testedCandidateSha: String? = null
 val runReleased = tasks.register<JavaExec>("runReleased") {
     dependsOn(tasks.named("classes"))
     mainClass.set("com.logan.flowbus.binaryconsumer.BinaryCoreConsumer")
@@ -66,10 +67,25 @@ val runCandidate = tasks.register<JavaExec>("runCandidate") {
             configurations.runtimeClasspath.get().filter { it.canonicalFile != released },
             candidateJar)
         check(compiledClasses() == originalClasses) { "Consumer bytecode changed before candidate run." }
+        testedCandidateSha = sha256(candidateJar)
         systemProperty("flowbus.binary.expectedJar", candidateJar.canonicalPath)
     }
     doLast {
         check(compiledClasses() == originalClasses) { "Consumer bytecode changed after candidate run." }
+    }
+}
+val runRollback = tasks.register<JavaExec>("runRollback") {
+    dependsOn(runCandidate)
+    mainClass.set("com.logan.flowbus.binaryconsumer.BinaryCoreConsumer")
+    classpath = mainSourceSet.runtimeClasspath
+    doFirst {
+        check(compiledClasses() == originalClasses) { "Consumer bytecode changed before rollback." }
+        systemProperty("flowbus.binary.expectedJar", releasedCore.singleFile.canonicalPath)
+    }
+    doLast {
+        check(compiledClasses() == originalClasses) { "Consumer bytecode changed after rollback." }
+        check(sha256(releasedCore.singleFile) == "@BASELINE_SHA256@") { "Original JAR changed during verification." }
+        check(sha256(candidateJar) == testedCandidateSha) { "Candidate JAR changed during verification." }
         val report = layout.buildDirectory.file("reports/binary-compatibility.json").get().asFile
         report.parentFile.mkdirs()
         report.writeText(JsonOutput.prettyPrint(JsonOutput.toJson(mapOf(
@@ -77,7 +93,7 @@ val runCandidate = tasks.register<JavaExec>("runCandidate") {
             "baselineJar" to releasedCore.singleFile.canonicalPath,
             "baselineSha256" to sha256(releasedCore.singleFile),
             "candidateJar" to candidateJar.canonicalPath,
-            "candidateSha256" to sha256(candidateJar),
+            "candidateSha256" to testedCandidateSha,
             "consumerKotlin" to "@KOTLIN@",
             "requestedJava" to providers.gradleProperty("flowbus.consumer.expectedJava").orNull,
             "sameCompiledClasses" to true,
@@ -86,7 +102,8 @@ val runCandidate = tasks.register<JavaExec>("runCandidate") {
                 .filter { it.canonicalFile != releasedCore.singleFile.canonicalFile }
                 .map { it.name }.sorted(),
             "releasedRun" to "passed",
-            "candidateRun" to "passed"
+            "candidateRun" to "passed",
+            "rollbackRun" to "passed"
         ))))
         logger.lifecycle("PASS unchanged consumer bytecode: " + report.absolutePath)
     }
@@ -98,7 +115,7 @@ tasks.withType<JavaExec>().configureEach {
     }
     timeout.set(Duration.ofSeconds(30))
 }
-tasks.register("verifyBinaryCompatibility") { dependsOn(runCandidate) }
+tasks.register("verifyBinaryCompatibility") { dependsOn(runRollback) }
 
 gradle.taskGraph.whenReady {
     if (hasTask(runReleased.get()) || hasTask(runCandidate.get())) {

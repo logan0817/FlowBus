@@ -17,7 +17,9 @@ Path("build/api21-environment/device.json").write_text(json.dumps(properties, in
 assert properties["ro.build.version.sdk"] == "21", properties
 assert properties["sys.boot_completed"] == "1", properties
 PY
-ANDROID_SERIAL=emulator-5554 ./gradlew :library-android:connectedDebugAndroidTest --rerun --warning-mode=all
+python3 -B "$(dirname "$0")/verify_instrumentation.py" 21 \
+  bash "$(dirname "$0")/with-instrumentation-animations.sh" emulator-5554 \
+  env ANDROID_SERIAL=emulator-5554 ./gradlew :library-android:connectedDebugAndroidTest --rerun --warning-mode=all
 # CI 不依赖用户目录中的 debug.keystore；只生成本地、未上传的测试签名。
 FLOWBUS_TEST_KEYSTORE="$PWD/build/api21-signing/debug.keystore"
 mkdir -p "$(dirname "$FLOWBUS_TEST_KEYSTORE")"

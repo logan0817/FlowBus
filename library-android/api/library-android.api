@@ -59,17 +59,29 @@ public final class com/logan/flowbus/EventChannelKt {
 	public static final fun eventChannel (Ljava/lang/String;Lkotlin/reflect/KClass;)Lcom/logan/flowbus/core/EventChannel;
 }
 
+public final class com/logan/flowbus/EventSourceAndroidKt {
+	public static final synthetic fun getEventBus (Landroidx/lifecycle/ViewModelStoreOwner;)Lcom/logan/flowbus/core/EventBus;
+	public static final synthetic fun observe (Lcom/logan/flowbus/core/EventSource;Landroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;)Lcom/logan/flowbus/core/EventSubscription;
+	public static final synthetic fun observe (Lcom/logan/flowbus/core/ReplayEventSource;Landroidx/lifecycle/LifecycleOwner;Lcom/logan/flowbus/core/ReplayMode;Landroidx/lifecycle/Lifecycle$State;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;)Lcom/logan/flowbus/core/EventSubscription;
+	public static synthetic fun observe$default (Lcom/logan/flowbus/core/EventSource;Landroidx/lifecycle/LifecycleOwner;Landroidx/lifecycle/Lifecycle$State;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/logan/flowbus/core/EventSubscription;
+	public static synthetic fun observe$default (Lcom/logan/flowbus/core/ReplayEventSource;Landroidx/lifecycle/LifecycleOwner;Lcom/logan/flowbus/core/ReplayMode;Landroidx/lifecycle/Lifecycle$State;Lkotlinx/coroutines/CoroutineDispatcher;Lkotlin/jvm/functions/Function2;ILjava/lang/Object;)Lcom/logan/flowbus/core/EventSubscription;
+}
+
 public final class com/logan/flowbus/FlowBusAndroid {
 	public static final field INSTANCE Lcom/logan/flowbus/FlowBusAndroid;
 	public final fun configure (Lcom/logan/flowbus/core/FlowBusConfig;)V
 	public final fun configure (Lkotlin/jvm/functions/Function0;)V
+	public static final fun getLegacyGlobal ()Lcom/logan/flowbus/core/FlowBus;
 }
 
 public final class com/logan/flowbus/FlowBusJava {
 	public static final field INSTANCE Lcom/logan/flowbus/FlowBusJava;
 	public static final fun channel (Ljava/lang/String;Ljava/lang/Class;)Lcom/logan/flowbus/core/EventChannel;
+	public static final fun eventBus (Landroidx/lifecycle/ViewModelStoreOwner;)Lcom/logan/flowbus/core/EventBus;
 	public static final fun inspectChannel (Lcom/logan/flowbus/core/EventChannel;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
 	public static final fun inspectChannelFrom (Landroidx/lifecycle/ViewModelStoreOwner;Lcom/logan/flowbus/core/EventChannel;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
+	public static final fun observe (Landroidx/lifecycle/LifecycleOwner;Lcom/logan/flowbus/core/EventSource;Lcom/logan/flowbus/FlowBusJava$EventListener;)Lcom/logan/flowbus/core/EventSubscription;
+	public static final fun observe (Landroidx/lifecycle/LifecycleOwner;Lcom/logan/flowbus/core/EventSource;Ljava/lang/Runnable;)Lcom/logan/flowbus/core/EventSubscription;
 	public static final fun observeDiagnostics (Landroidx/lifecycle/ViewModelStoreOwner;Lcom/logan/flowbus/core/FlowBusDiagnosticObserver;)Lcom/logan/flowbus/core/FlowBusDiagnosticRegistration;
 	public static final fun observeDiagnostics (Lcom/logan/flowbus/core/FlowBusDiagnosticObserver;)Lcom/logan/flowbus/core/FlowBusDiagnosticRegistration;
 	public static final fun peekStickyLatest (Lcom/logan/flowbus/core/EventChannel;)Ljava/lang/Object;

@@ -2,6 +2,8 @@
 
 # FlowBus
 
+**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](docs/quick-start-2.0.md)或[从 1.x 迁移](docs/migration-2.0.md)。
+
 FlowBus 是一个基于 Kotlin Coroutines / Flow 的 Flow-first 事件框架，用于处理 Android 和 Kotlin 项目里的事件广播、命名通道、作用域事件和 sticky 最近值。
 
 它解决的是“一个地方发通知，多个地方可能响应”的问题；它不是状态管理框架，也不是直接函数调用、请求-响应或可靠队列的替代品。
@@ -223,14 +225,25 @@ Android 支持 API 21+，发布字节码目标为 Java 8。库使用 Kotlin 1.9.
 
 ## 示例应用
 
-<img src="GIF.gif" width="350" />
+在 Android Studio 中运行 [app 模块](./app) 即可体验本地 2.0 开发版。首页点击「发送事件」，计数在订阅回调执行后更新。窗口宽度达到 720dp 时切换为[双栏首页](docs/demo/wide-zh.png)，左侧试发事件和使用工具，右侧浏览场景。两侧可独立滚动。
 
-示例源码位于 [`app`](./app) 模块，可直接运行或按当前 debug 配置本地构建；仓库不提交生成的 APK 产物，避免把调试包误当正式渠道分发包。建议按这个顺序看：
+<p>
+  <img src="docs/demo/home-zh.png" alt="浅色首页和事件接收计数" width="30%" />
+  <img src="docs/demo/result-zh.png" alt="全局事件的收发时间线" width="30%" />
+  <img src="docs/demo/guide-dark.png" alt="深色模式下三种接入方式同时收到信号" width="30%" />
+</p>
 
-1. `MainActivity`：全局事件、owner 事件、非 UI 案例入口。
-2. `ScopeCaseActivity`：Activity 作用域事件、`eventChannel`，以及 Activity / Fragment 在同一 owner 作用域内共享接收。
-3. `StickyCaseActivity`：同一 owner 内的 sticky 最近状态回放。
-4. `LoginActivity`：owner 局部总线示例，表单密码只做本地校验，不进入事件 payload。
+| 想验证什么 | 在示例中操作 |
+|---|---|
+| 事件发给了谁 | 在「全局事件」模拟登录，对照个人资料和收件箱两个回调。在「页面通信」分别通知宿主和面板。 |
+| 会话是否隔离 | 在「独立会话」分别向 A、B 发消息。退出 A 再重新加入，只有 A 归零。 |
+| 缓存何时失效 | 在「事件回放与过期」保存状态并发送限时事件。在 10 秒内重建页面，再等限时记录过期，比较两条流。 |
+| 订阅是否已就绪 | 「后台任务」等待指令和回执订阅就绪，两个组件都回复后才显示完成。「事件诊断」可以复现并筛选投递问题。 |
+| 如何接入 | 在「接入指南」试发一次信号，对照 Kotlin、Java 与 Compose 的实际回调，复制各自的示例。完整依赖和生命周期说明见[迁移指南](docs/migration-2.0.md)。 |
+
+「登录流程」在本机模拟注册和登录，请使用虚构信息。密码只用于校验输入，不进入事件。
+
+示例应用为运行接入指南显式依赖 Compose UI 和 `library-compose`。仅依赖 Core 或 Android 库的项目无需引入 Compose。
 
 ## License
 

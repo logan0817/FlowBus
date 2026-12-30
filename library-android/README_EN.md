@@ -2,6 +2,8 @@
 
 # FlowBus Android
 
+**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+
 `library-android` is the Android adapter module of FlowBus.
 
 The Gradle module directory is `library-android`, and the published artifact is:

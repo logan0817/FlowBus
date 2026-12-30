@@ -11,12 +11,17 @@ data class FlowBusPostResult(
     val eventName: String,
     val scopeName: String?,
     val isSticky: Boolean,
-    val accepted: Boolean,
+    override val accepted: Boolean,
     val outcome: FlowBusPostOutcome,
     val subscriptionCount: Int,
     val stickyReplayCount: Int,
-    val overflowPolicy: BufferOverflow
-)
+    override val overflowPolicy: BufferOverflow
+) : PublishResult {
+    // 新旧入口复用同一个结果对象，保留 1.x 构造器和 copy 的 JVM 签名。
+    override val subscriberCount: Int get() = subscriptionCount
+    override val replayCount: Int get() = stickyReplayCount
+    override val rejectionReason: FlowBusPostOutcome? get() = if (accepted) null else outcome
+}
 
 /**
  * 非挂起发送在总线层面的结果分类。

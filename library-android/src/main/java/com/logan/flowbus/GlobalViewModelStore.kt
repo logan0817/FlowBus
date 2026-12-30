@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModelStoreOwner
  * 顶层 API 在不传 `owner` 时，会通过这里拿到全局 [FlowEventBus]，因此它并不依赖
  * `Activity` 或 `Fragment` 才能工作。
  *
- * 这个 store 跟随应用进程存在，不会随单个页面销毁而自动 [ViewModelStore.clear]。
+ * 这个 [ViewModelStore] 跟随应用进程存在，单个页面销毁时不会自动调用它的 `clear()`。
  * 如果事件只属于某个页面或业务 owner，优先传入明确的 [ViewModelStoreOwner]，避免把生命周期放大到全局。
  */
 object GlobalViewModelStore : ViewModelStoreOwner {

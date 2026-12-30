@@ -1,0 +1,50 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView style="@style/DemoText.Title"
+        android:layout_marginTop="24dp"
+        android:text="@string/demo_tools" />
+
+    <LinearLayout style="@style/DemoPanel"
+        android:padding="0dp"
+        android:layout_marginTop="12dp">
+        <LinearLayout
+            android:id="@+id/btnOpenDiagnosticsCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_soft"
+                android:src="@drawable/ic_pulse" />
+            <LinearLayout
+                android:id="@+id/cardDiagnosticsCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_diagnostics" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_diagnostics" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenDecisionGuide"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_iris"
+                android:src="@drawable/ic_guide" />
+            <LinearLayout
+                android:id="@+id/cardDecisionGuide"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_guide" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_guide" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

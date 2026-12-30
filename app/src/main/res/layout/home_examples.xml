@@ -1,0 +1,155 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+    <TextView style="@style/DemoText.Title"
+        android:layout_marginTop="@dimen/home_examples_spacing"
+        android:text="@string/demo_examples" />
+
+    <LinearLayout style="@style/DemoPanel"
+        android:padding="0dp"
+        android:layout_marginTop="12dp">
+        <LinearLayout
+            android:id="@+id/btnOpenGlobalCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_soft"
+                android:src="@drawable/ic_broadcast" />
+            <LinearLayout
+                android:id="@+id/cardGlobalCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_global" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_global" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenScopeCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_sky"
+                android:src="@drawable/ic_scope" />
+            <LinearLayout
+                android:id="@+id/cardScopeCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_scope" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_scope" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenStickyCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_iris"
+                android:src="@drawable/ic_replay" />
+            <LinearLayout
+                android:id="@+id/cardStickyCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_sticky" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_sticky" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenChannelCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_sand"
+                android:src="@drawable/ic_channel" />
+            <LinearLayout
+                android:id="@+id/cardChannelCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_channel" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_channel" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenSession"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_iris"
+                android:src="@drawable/ic_rooms" />
+            <LinearLayout
+                android:id="@+id/cardSession"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_session" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_session" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenNonUiCase"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_sky"
+                android:src="@drawable/ic_stack" />
+            <LinearLayout
+                android:id="@+id/cardNonUiCase"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_nonui" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_nonui" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginStart="72dp"
+            android:background="@color/demo_line" />
+        <LinearLayout
+            android:id="@+id/btnOpenLogin"
+            style="@style/DemoRow">
+            <ImageView
+                style="@style/DemoIcon"
+                android:contentDescription="@null"
+                android:background="@drawable/demo_soft"
+                android:src="@drawable/ic_account" />
+            <LinearLayout
+                android:id="@+id/cardLogin"
+                style="@style/DemoRowText">
+                <TextView style="@style/DemoText.Label" android:text="@string/demo_login" />
+                <TextView style="@style/DemoText.Note" android:layout_marginTop="2dp" android:text="@string/sub_login" />
+            </LinearLayout>
+            <ImageView style="@style/DemoChevron" android:contentDescription="@null" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

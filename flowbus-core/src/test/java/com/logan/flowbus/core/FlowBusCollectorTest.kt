@@ -6,8 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -31,11 +31,11 @@ class FlowBusCollectorTest {
             )
         )
         val key = eventKey<String>("core.collect")
-        val flow = bus.flow(key) as MutableSharedFlow<String>
+
         val received = Collections.synchronizedList(mutableListOf<String>())
         val completed = CompletableDeferred<Unit>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             bus.collect(key) { value ->
                 if (value == "boom") {
                     throw IllegalStateException("boom")
@@ -45,7 +45,6 @@ class FlowBusCollectorTest {
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         bus.emit(key, "boom")
         bus.emit(key, "ok")
 
@@ -73,17 +72,16 @@ class FlowBusCollectorTest {
         )
         val key = eventKey<String>("scoped.collect")
         val scoped = bus.scoped("session")
-        val flow = scoped.flow(key) as MutableSharedFlow<String>
+
         val completed = CompletableDeferred<Unit>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             scoped.collect(key) {
                 completed.complete(Unit)
                 throw IllegalStateException("boom")
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         scoped.emit(key, "boom")
 
         withTimeout(1_000) {

@@ -20,9 +20,10 @@ lifecycle_version = "2.6.2"
 compose_runtime = "1.5.4"
 compose_compiler = "1.5.15"
 constraint_layout_version = "2.2.1"
-flowbus_version = "1.4.0"
+flowbus_version = "2.0.0"
 
 [libraries]
+compose_ui = { module = "androidx.compose.ui:ui", version.ref = "compose_runtime" }
 compose_runtime = { module = "androidx.compose.runtime:runtime", version.ref = "compose_runtime" }
 agp = { module = "com.android.tools.build:gradle", version.ref = "agp" }
 kgp = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }

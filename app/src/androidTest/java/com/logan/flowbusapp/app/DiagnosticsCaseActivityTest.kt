@@ -15,6 +15,7 @@ import com.logan.flowbusapp.testutil.stableScrollTo
 import com.logan.flowbusapp.testutil.targetString
 import com.logan.flowbusapp.testutil.waitForTextContaining
 import org.hamcrest.Matchers.containsString
+import org.hamcrest.Matchers.not
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,14 +34,26 @@ class DiagnosticsCaseActivityTest {
         onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("diagnostics.offline"))))
         onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("AcceptedWithoutActiveSubscriber"))))
 
+        onView(withId(R.id.tvOutcome)).check(matches(withText(R.string.diag_offline)))
         onView(withId(R.id.btnDiagnosticsWrongSource)).perform(stableScrollTo(), click())
         onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("B bus="))))
         onView(withId(R.id.btnDiagnosticsRejected)).perform(stableScrollTo(), click())
         onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("RejectedByBuffer"))))
 
+        onView(withId(R.id.tvOutcome)).check(matches(withText(R.string.diag_full)))
         onView(withId(R.id.btnDiagnosticsCallback)).perform(stableScrollTo(), click())
         onView(isRoot()).perform(waitForTextContaining(R.id.tvDiagnosticsLog, "SubscriberCallback"))
+        onView(withId(R.id.tvOutcome)).check(matches(withText(R.string.diag_fail)))
         onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("java.lang.IllegalStateException"))))
+        onView(withId(R.id.onlyIssues)).perform(stableScrollTo(), click())
+        onView(withId(R.id.tvDiagnosticsLog)).check(matches(not(withText(containsString("SubscriptionStarted")))))
+        onView(withId(R.id.showDetails)).perform(stableScrollTo(), click())
+        onView(withId(R.id.tvDiagnosticsLog)).check(matches(not(withText(containsString("bus=")))))
+        onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("RejectedByBuffer"))))
+        onView(withId(R.id.onlyIssues)).perform(stableScrollTo(), click())
+        onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText(containsString("SubscriptionStarted"))))
+        onView(withId(R.id.btnClearLog)).perform(stableScrollTo(), click())
+        onView(withId(R.id.tvDiagnosticsLog)).check(matches(withText("")))
         onView(withId(R.id.tvDiagnosticsState)).check(matches(withText(R.string.diagnostics_case_ready)))
     }
 

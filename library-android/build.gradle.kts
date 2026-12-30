@@ -32,6 +32,8 @@ android {
     }
 
     testOptions {
+        // 独立测试 APK 需满足新系统安装要求。库的最低系统仍为 API 21。
+        targetSdk = libs.versions.target.sdk.version.get().toInt()
         animationsDisabled = true
     }
 
@@ -99,20 +101,6 @@ mavenPublishing {
         description.set("Android entry package for FlowBus, built on top of flowbus-core.")
         inceptionYear.set("2026")
         url.set(providers.gradleProperty("POM_URL"))
-        licenses {
-            license {
-                name.set(providers.gradleProperty("POM_LICENSE_NAME"))
-                url.set(providers.gradleProperty("POM_LICENSE_URL"))
-                distribution.set("repo")
-            }
-        }
-        developers {
-            developer {
-                id.set(providers.gradleProperty("POM_DEVELOPER_ID"))
-                name.set(providers.gradleProperty("POM_DEVELOPER_NAME"))
-                email.set(providers.gradleProperty("POM_DEVELOPER_EMAIL"))
-            }
-        }
         scm {
             url.set(providers.gradleProperty("POM_SCM_URL"))
             connection.set(providers.gradleProperty("POM_SCM_CONNECTION"))

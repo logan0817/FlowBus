@@ -3,7 +3,7 @@ package com.logan.flowbus.core
 import kotlinx.coroutines.async
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -31,10 +31,9 @@ class EventChannelTest {
     @Test
     fun `event channel posts and flows on default flowbus`() = runBlocking {
         val channel = eventChannel<String>("ui.toast")
-        val flow = channel.flow() as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = channel.flow()
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         assertTrue(channel.post("hello"))
 
         assertEquals("hello", received.await())
@@ -44,10 +43,9 @@ class EventChannelTest {
     fun `event channel targets explicit flowbus`() = runBlocking {
         val bus = FlowBus()
         val channel = eventChannel<Int>("counter.primary")
-        val flow = channel.flowOn(bus) as MutableSharedFlow<Int>
-        val received = async { flow.first() }
+        val flow = channel.flowOn(bus)
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         assertTrue(channel.postOn(bus, 42))
 
         assertEquals(42, received.await())
@@ -56,16 +54,15 @@ class EventChannelTest {
     @Test
     fun `event channel collect receives default flowbus events`() = runBlocking {
         val channel = eventChannel<String>("channel.collect.default")
-        val flow = channel.flow() as MutableSharedFlow<String>
+
         val received = CompletableDeferred<String>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             channel.collect { value ->
                 received.complete(value)
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         channel.emit("hello")
 
         assertEquals("hello", withTimeout(1_000) { received.await() })
@@ -76,16 +73,15 @@ class EventChannelTest {
     fun `event channel collect receives explicit flowbus events`() = runBlocking {
         val bus = FlowBus()
         val channel = eventChannel<Int>("channel.collect.bus")
-        val flow = channel.flowOn(bus) as MutableSharedFlow<Int>
+
         val received = CompletableDeferred<Int>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             channel.collectOn(bus) { value ->
                 received.complete(value)
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         channel.emitOn(bus, 7)
 
         assertEquals(7, withTimeout(1_000) { received.await() })
@@ -97,10 +93,9 @@ class EventChannelTest {
         val bus = FlowBus()
         val channel = eventChannel<String>("feature.notice")
         val scopedBus = bus.scoped("feature")
-        val flow = channel.flowOn(scopedBus) as MutableSharedFlow<String>
-        val received = async { flow.first() }
+        val flow = channel.flowOn(scopedBus)
+        val received = async(start = CoroutineStart.UNDISPATCHED) { flow.first() }
 
-        flow.subscriptionCount.first { it > 0 }
         assertTrue(channel.postOn(scopedBus, "scoped"))
         assertEquals("scoped", received.await())
         assertFalse(bus.hasEventFlow(eventName = channel.name, isSticky = false))
@@ -130,16 +125,15 @@ class EventChannelTest {
         val bus = FlowBus()
         val channel = eventChannel<String>("channel.collect.scope")
         val scope = bus.openScope("session")
-        val flow = channel.flowOn(scope) as MutableSharedFlow<String>
+
         val received = CompletableDeferred<String>()
 
-        val job = launch {
+        val job = launch(start = CoroutineStart.UNDISPATCHED) {
             channel.collectOn(scope) { value ->
                 received.complete(value)
             }
         }
 
-        flow.subscriptionCount.first { it > 0 }
         channel.emitOn(scope, "scoped")
 
         assertEquals("scoped", withTimeout(1_000) { received.await() })
@@ -182,9 +176,9 @@ class EventChannelTest {
         val channel = eventChannel<String>("channel.remove.target")
         val scoped = bus.scoped("feature")
         val scope = bus.openScope("session")
-        val rootFlow = channel.flowOn(bus) as MutableSharedFlow<String>
-        val scopedFlow = channel.flowOn(scoped) as MutableSharedFlow<String>
-        val scopeFlow = channel.flowOn(scope) as MutableSharedFlow<String>
+        val rootFlow = channel.flowOn(bus)
+        val scopedFlow = channel.flowOn(scoped)
+        val scopeFlow = channel.flowOn(scope)
 
         channel.removeEventOn(bus)
         channel.removeEventOn(scoped)

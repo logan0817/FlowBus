@@ -22,7 +22,7 @@ import java.io.DataInputStream
 class FlowBusCompatibilityTest {
     @Test
     fun `store bytecode does not call concurrent map methods introduced in Android API 24`() {
-        listOf(FlowBus::class.java, FlowBusStore::class.java).forEach { type ->
+        listOf(FlowBus::class.java, FlowBusStore::class.java, ChannelRegistry::class.java).forEach { type ->
             val resource = "/${type.name.replace('.', '/')}.class"
             val stream = checkNotNull(type.getResourceAsStream(resource))
             DataInputStream(stream).use { input ->
@@ -48,6 +48,13 @@ class FlowBusCompatibilityTest {
                     }
                     index++
                 }
+                // 即使 keySet() 的调用描述符返回 Set，Kotlin 仍可能在 getter 中插入 API 24 的强转。
+                assertFalse(
+                    "${type.name} references API 24 ConcurrentHashMap.KeySetView",
+                    constants.filterIsInstance<String>().any {
+                        it.contains("java/util/concurrent/ConcurrentHashMap" + '$' + "KeySetView")
+                    }
+                )
                 // 检查编译产物的方法引用，避免源码检查遗漏扩展函数编译后的平台调用。
                 methods.forEach { (ownerIndex, signatureIndex) ->
                     val owner = constants[constants[ownerIndex] as Int] as String
