@@ -2,24 +2,20 @@
 
 [English](en/quick-start-2.0.md) · [从 1.x 迁移](migration-2.0.md) · [常见问题](../TROUBLESHOOTING.md)
 
-本文使用本地 **2.0.0**。从 Maven Central 安装 1.4.0 的项目请看[正式版快速开始](../README.md#5-分钟上手)。
+通过 Maven Central 安装 **2.0.0**。已有 1.x 项目请先阅读[迁移指南](migration-2.0.md)。
 
 ## 选择依赖
 
-在 FlowBus 仓库根目录生成隔离的本地 Maven 仓库。以下命令只写本机，路径中应使用实际的绝对路径。
-
-```bash
-./gradlew publishToMavenLocal "-Dmaven.repo.local=$PWD/build/flowbus-local"
-```
-
-在使用方的本机 Gradle 属性中设置 `flowbusRepo=/绝对路径/FlowBus/build/flowbus-local`，或在使用方每次构建时传入 `-PflowbusRepo=/绝对路径/FlowBus/build/flowbus-local`。将下面的 `exclusiveContent` 合入已有的 `settings.gradle.kts` 仓库配置，避免解析到其他位置的同版本制品。保留项目原有插件仓库。
+在项目的 `settings.gradle.kts` 中加入 `google()` 和 `mavenCentral()`，保留现有插件仓库。以下 `flowbusRepo` 分支仅用于维护者验证隔离构建。正常接入无需设置该属性，也无需下载 FlowBus 源码。
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
-        exclusiveContent {
-            forRepository { maven { url = uri(providers.gradleProperty("flowbusRepo").get()) } }
-            filter { includeGroup("io.github.logan0817") }
+        providers.gradleProperty("flowbusRepo").orNull?.let { repo ->
+            exclusiveContent {
+                forRepository { maven { url = uri(repo) } }
+                filter { includeGroup("io.github.logan0817") }
+            }
         }
         google()
         mavenCentral()

@@ -2,9 +2,11 @@
 
 [中文](../compatibility.md) · [Documentation](README.md)
 
-Published 1.4.0 provides Kotlin/JVM core, Android adaptation and optional Compose coordinates. Android and Compose depend transitively on the same core version. No Kotlin Multiplatform, IPC or Navigation artifact is provided.
+Published 2.0.0 provides Kotlin/JVM core, Android adaptation and optional Compose coordinates. Android and Compose depend transitively on the same core version. No Kotlin Multiplatform, IPC or Navigation artifact is provided.
 
-## 2.0.0 development build
+## 2.0.0 release
+
+[2.0.0 verification and rollback](release-notes-2.0.0.md)
 
 Use the same version for all selected modules. Core still targets JVM 8 and Android requires API 21 or later. Only the optional Compose artifact adds Compose UI at runtime for the default LifecycleOwner. Normal flows are wrapped for read-only access. Replace MutableSharedFlow casts with inspect or subscription readiness callbacks. The legacy Android global remains separate from the Core default. See the [migration guide](migration-2.0.md) and [implementation record](../implementation-plan-2.0.0.md). The release evidence below covers earlier versions only.
 
@@ -36,7 +38,7 @@ Android minSdk is 21. All three coordinates target Java 8 bytecode; the reposito
 
 Base settings remain Kotlin 1.9.25, Coroutines 1.8.1, Lifecycle 2.6.2, AGP 8.6.1, Gradle 8.7, build JDK 17, Java 8 bytecode, and minSdk 21 / compileSdk 35 / targetSdk 35. Library build settings do not establish minimum requirements for every consumer.
 
-The table below records historical 1.1.0 checks. It does not certify arbitrary version combinations or the current 1.4.0 candidate. Historical evidence for 1.2.0 is listed separately below.
+The table below records historical 1.1.0 checks. It does not certify arbitrary version combinations or the current 2.0.0 release. Historical evidence for 1.2.0 is listed separately below.
 
 | Tested combination | Evidence and limits |
 | --- | --- |

@@ -1,6 +1,6 @@
-# FlowBus 2.0 发布说明草稿
+# FlowBus 2.0.0 发布说明
 
-**发布审核中，尚未发布。** 当前本地版本为 `2.0.0`，Maven Central 正式版仍为 [1.4.0](release-notes-1.4.0.md)。[English](en/release-notes-2.0.0.md) · [从零接入](quick-start-2.0.md) · [迁移指南](migration-2.0.md)
+**2.0.0** 已于 2026-12-30 发布到 Maven Central。[English](en/release-notes-2.0.0.md) · [从零接入](quick-start-2.0.md) · [迁移指南](migration-2.0.md)
 
 ## 新版的使用方式
 
@@ -29,4 +29,18 @@
 
 回退前保留旧声明和调用链。停止新订阅、关闭所属会话，成组恢复旧来源和旧版调用，重新编译并重启，验证登录、退出和再次进入。使用 2.0 新符号的已编译业务不能直接换回 1.x 库。
 
-发布前仍需完成[冻结评审与待验收项](implementation-plan-2.0.0.md)及[发布清单](release-checklist.md)。
+## 正式发布验收
+
+生产源码为 [`c077c0a`](https://github.com/logan0817/FlowBus/commit/c077c0a98ad1547c11b5b73b691a28ecbe7f4ce8)。[main CI #57](https://github.com/logan0817/FlowBus/actions/runs/52677891138) 首次运行九项通过，覆盖 381 项 JVM 测试、70 项 Python 测试、三模块 API 与 lint、四档 Kotlin 消费端和六个历史版本的 Java 8 Core 字节码。库设备测试在 API 21 和 35 各通过 3 项，API 35 的 Demo release 设备测试通过全部 28 项。独立会话工程通过 1.4.0 → 2.0.0 → 1.4.0 升级和回退演练。未在外部业务应用试点。
+
+本次直接签名 CI 原始归档中的 15 份文件。Central 批次 `59eef4cd-d12c-48d0-a8a4-20e90a471f0f` 已达到 `PUBLISHED`。从公开仓库下载的 150 份文件与签名包逐一相符，15 份签名全部通过。三个独立消费工程实际解析的主制品摘要见下表。Core 在 Java 8 上运行通过。Android 与 Compose 通过 release R8 和旧版字节码身份检查。API 36.1 模拟器上的 Android 8 项、Compose 效果 12 项及策略 11 项均通过本轮日志与同包界面核对。
+
+| Maven Central | 主制品 SHA-256 |
+|---|---|
+| [`io.github.logan0817:flowbus-core:2.0.0`](https://repo.maven.apache.org/maven2/io/github/logan0817/flowbus-core/2.0.0/) | `d0e2bf74bb79e0fbbcf851fcdd85b60f96e0190e4dd9866d868401c9d1fe0755` |
+| [`io.github.logan0817:flowbus:2.0.0`](https://repo.maven.apache.org/maven2/io/github/logan0817/flowbus/2.0.0/) | `06f1daabee6fbf739fc1b4d7982ff16aa9276b0f0c1439b11a2b74649f750cb5` |
+| [`io.github.logan0817:flowbus-compose:2.0.0`](https://repo.maven.apache.org/maven2/io/github/logan0817/flowbus-compose/2.0.0/) | `c9d81533418afea48d8f8ab0ed5bf5ceeb7cc017c59a6eb376a22bd729dcf76b` |
+
+Central ZIP SHA-256 `1e6177cd657381ea7ea23aa51d33831544be283ea9fe8d747e58c126597c0143`
+
+本机 JVM 实测兼容入口每条事件 CPU 耗时从 1.4.0 的 116.02 ns 增至 122.41 ns（+5.50%）。本版保留发送时的类型校验。高频调用建议复用绑定对象，本轮测得 113.99 ns。吞吐量误差区间重叠，Android 实际耗时需在应用中另测。详见[实施记录](implementation-plan-2.0.0.md)与[发布清单](release-checklist.md)。

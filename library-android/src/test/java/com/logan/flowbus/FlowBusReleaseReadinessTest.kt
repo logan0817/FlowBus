@@ -165,10 +165,10 @@ class FlowBusReleaseReadinessTest {
 
     @Test
     fun `published versions and installation examples remain consistent`() {
-        val releaseVersion = "1.4.0"
+        val releaseVersion = "2.0.0"
         val sourceVersion = "2.0.0"
-        val versionNotes = File("../docs/release-notes-1.4.0.md").readText()
-        val englishVersionNotes = File("../docs/en/release-notes-1.4.0.md").readText()
+        val versionNotes = File("../docs/release-notes-2.0.0.md").readText()
+        val englishVersionNotes = File("../docs/en/release-notes-2.0.0.md").readText()
         val gradleProperties = Properties().apply {
             File("../gradle.properties").reader().use { load(it) }
         }

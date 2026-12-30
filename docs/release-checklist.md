@@ -1,14 +1,14 @@
 # FlowBus 发布前清单
 
-候选版本，尚未发布 · VERSION_NAME=2.0.0 · APP_VERSION_NAME=2.0.0 · APP_VERSION_CODE=14
+已发布到 Maven Central · VERSION_NAME=2.0.0 · APP_VERSION_NAME=2.0.0 · APP_VERSION_CODE=14
 
-**1.4.0 已发布到 Maven Central。** 源码版本：VERSION_NAME=1.4.0、APP_VERSION_NAME=1.4.0、APP_VERSION_CODE=13；测试 APK versionCode=3。固定源码、main CI、公开制品、签名及独立消费者验收见 [1.4.0 发布说明](release-notes-1.4.0.md)。后续修改仍须执行受影响门禁。
+**2.0.0 已发布到 Maven Central。** 源码版本：VERSION_NAME=2.0.0、APP_VERSION_NAME=2.0.0、APP_VERSION_CODE=14；测试 APK versionCode=3。固定源码、main CI、公开制品、签名及独立消费者验收见 [2.0.0 发布说明](release-notes-2.0.0.md)。后续修改仍须执行受影响门禁。
 
-当前正式版本为 **1.4.0**。下文复用流程准备 core、Android、可选 Compose 三个坐标；1.3.1 及更早版本的历史证据分别保留。
+当前正式版本为 **2.0.0**。下文复用流程准备 core、Android、可选 Compose 三个坐标；1.4.0 及更早版本的历史证据分别保留。
 
 [English](en/release-checklist.md)
 
-本轮核验结果与待办见 [2.0 实施记录](implementation-plan-2.0.0.md)。正式版证据见 [1.4.0 发布说明](release-notes-1.4.0.md)与[历史索引](README.md)。
+实施与核验结果见 [2.0 实施记录](implementation-plan-2.0.0.md)。正式版证据见 [2.0.0 发布说明](release-notes-2.0.0.md)与[历史索引](README.md)。
 
 用封存的候选运行中英文[快速开始](quick-start-2.0.md)。生成工程前核对三项依赖与源码版本及两份文档中的可执行片段。JVM 必须输出独立一行 `Received Inbox`，Android、Java 和 Compose 必须编译。设备点击回执另行确认。
 
@@ -209,7 +209,7 @@ signing.gnupg.keyName=<完整密钥指纹>
 
 正式发布且 Central 坐标可解析后，使用独立消费者从远端解析本次最终版本，完成 core/Android 普通与 sticky、Java 互通及可选 Compose effect smoke check；核对三个实际解析版本，避免本地候选仓库或旧缓存替代已发布产物。
 
-2.0 开发版回退目标为正式 **1.4.0**。同时还原调用方、原始来源映射与全部所用模块版本，重新编译并重启。详见[回退步骤](migration-2.0.md)。丢弃未发布的部署批次须另行授权。
+2.0.0 回退目标为正式 **1.4.0**。同时还原调用方、原始来源映射与全部所用模块版本，重新编译并重启。详见[回退步骤](migration-2.0.md)。丢弃未发布的部署批次须另行授权。
 
 ## 保留的 1.3.0 门禁
 

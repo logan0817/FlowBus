@@ -2,24 +2,20 @@
 
 [中文](../quick-start-2.0.md) · [Migrate from 1.x](migration-2.0.md)
 
-These examples use the local **2.0.0**. For 1.4.0 from Maven Central, follow the [stable quick start](../../README_EN.md#5-minute-quick-start).
+Use **2.0.0** from Maven Central. If you already use 1.x, check the [migration guide](migration-2.0.md) first.
 
 ## Choose dependencies
 
-Run this command at the FlowBus repository root to build a local Maven repository.
-
-```bash
-./gradlew publishToMavenLocal "-Dmaven.repo.local=$PWD/build/flowbus-local"
-```
-
-In the consuming project, set `flowbusRepo=/absolute/path/to/FlowBus/build/flowbus-local` in your local Gradle properties or pass `-PflowbusRepo=/absolute/path/to/FlowBus/build/flowbus-local` on every build. Merge the exclusive repository into your existing `settings.gradle.kts`. Keep your plugin repositories. Gradle will resolve this group only from the selected directory.
+In your project’s `settings.gradle.kts`, include `google()` and `mavenCentral()` in the dependency repositories. Keep the existing plugin repositories. The optional `flowbusRepo` override below is for maintainers testing an isolated build. Leave it unset for normal installation.
 
 ```kotlin
 dependencyResolutionManagement {
     repositories {
-        exclusiveContent {
-            forRepository { maven { url = uri(providers.gradleProperty("flowbusRepo").get()) } }
-            filter { includeGroup("io.github.logan0817") }
+        providers.gradleProperty("flowbusRepo").orNull?.let { repo ->
+            exclusiveContent {
+                forRepository { maven { url = uri(repo) } }
+                filter { includeGroup("io.github.logan0817") }
+            }
         }
         google()
         mavenCentral()

@@ -1,8 +1,8 @@
-# FlowBus 2.0 开发版接入与迁移
+# FlowBus 2.0 接入与迁移
 
-[English](en/migration-2.0.md) · [首次接入与依赖配置](quick-start-2.0.md) · [开发进度](implementation-plan-2.0.0.md)
+[English](en/migration-2.0.md) · [首次接入与依赖配置](quick-start-2.0.md) · [实施记录](implementation-plan-2.0.0.md)
 
-本文适用于本地源码与隔离构建的 **2.0.0**。公开安装仍使用 1.4.0。先以一个事件为单位，列出其来源、名称、类型、普通或 Sticky 分流、发送方、收集方以及清理方。
+从 1.x 升级到 **2.0.0** 时，请将所有 FlowBus 模块统一到同一版本。先以一个事件为单位，列出其来源、名称、类型、普通或 Sticky 分流、发送方、收集方以及清理方。
 
 ## 从一个事件开始
 
@@ -128,12 +128,12 @@ Java 可用 `Events.signal("refresh", 1, BufferOverflow.SUSPEND)` 指定信号�
 FlowBusEffect(bus[AppEvents.sync], replay = ReplayMode.LATEST) { render(it) }
 ```
 
-新 Effect 默认读取组合中的 LifecycleOwner，亦可显式传入。仅更新回调不会重订。更换来源或回放模式会重新订阅，并按新模式选择历史。为提供默认 owner，可选的 `flowbus-compose` 开发版增加 Compose UI 运行时依赖。Core 和基础 Android 坐标不引入 Compose。
+新 Effect 默认读取组合中的 LifecycleOwner，亦可显式传入。仅更新回调不会重订。更换来源或回放模式会重新订阅，并按新模式选择历史。为提供默认 owner，可选的 `flowbus-compose` 自 2.0 起增加 Compose UI 运行时依赖。Core 和基础 Android 坐标不引入 Compose。
 
 如果用户退出后立即登录另一个账号，页面可能一直停留在组合中。重复获取同一总线下的 `bus.scope("account")` 并传入同一声明，不会让正在运行的 Effect 自动切到新流。让会话管理方持有 `openScope` 返回的独占句柄，退出时从组合移除旧 Effect，重新登录后把新句柄的事件源传给页面。只改回调无法切换收集目标。
 
 ## 回退
 
-同时还原事件调用方、来源映射和制品版本，重新编译应用并重启。1.4.0 没有 2.0 类型，也没有本地尚未发布的 peek 扩展。页面状态从业务数据源恢复，进程内历史不会跨重启迁移。
+同时还原事件调用方、来源映射和制品版本，重新编译应用并重启。1.4.0 没有 2.0 类型，也没有 2.0 新增的 peek 扩展。页面状态从业务数据源恢复，进程内历史不会跨重启迁移。
 
 [会话迁移验证工程](../compatibility/session-migration/README.md)把同一套业务断言分别与 1.4.0 调用、2.0 调用、恢复后的 1.4.0 调用编译运行。覆盖普通通知、进度回放、消费、退出和同名重进。接入自己的应用时，还要验证登录状态恢复、持久化数据和真实界面。

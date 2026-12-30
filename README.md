@@ -2,7 +2,7 @@
 
 # FlowBus
 
-**正式版 1.4.0** · 下方安装示例使用 Maven Central。试用本地 **2.0.0** 请看[从零接入](docs/quick-start-2.0.md)或[从 1.x 迁移](docs/migration-2.0.md)。
+**正式版 2.0.0** · [从零接入](docs/quick-start-2.0.md) · [从 1.x 迁移](docs/migration-2.0.md) · [发布说明](docs/release-notes-2.0.0.md)
 
 FlowBus 是一个基于 Kotlin Coroutines / Flow 的 Flow-first 事件框架，用于处理 Android 和 Kotlin 项目里的事件广播、命名通道、作用域事件和 sticky 最近值。
 
@@ -10,7 +10,7 @@ FlowBus 是一个基于 Kotlin Coroutines / Flow 的 Flow-first 事件框架，�
 
 ## 功能点
 
-开发源码新增不清空缓存的 sticky 最近值读取，见 [core](flowbus-core/README.md#sticky-peek) / [Android](library-android/README.md#sticky-peek)。该功能尚未发布，以下安装坐标仍为正式 1.4.0。
+普通通知用 `event`，无参数通知用 `signal`，需要历史或过期时间时用 `replayEvent`。只读查询最近值见 [Core](flowbus-core/README.md#sticky-peek) 和 [Android](library-android/README.md#sticky-peek)。
 
 | 能力 | 用法入口 | 适合场景 |
 | --- | --- | --- |
@@ -29,7 +29,7 @@ Android 项目优先使用 `flowbus`：
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 纯 Kotlin / Coroutines / 非 Android 场景使用 `flowbus-core`：
@@ -37,7 +37,7 @@ implementation("io.github.logan0817:flowbus:1.4.0")
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus-core.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus-core)
 
 ```gradle
-implementation("io.github.logan0817:flowbus-core:1.4.0")
+implementation("io.github.logan0817:flowbus-core:2.0.0")
 ```
 
 模块选择：
@@ -179,13 +179,13 @@ viewLifecycleOwner.collectEvent(eventFlow<RefreshHomeEvent>()) { event ->
 
 <a id="131-版本"></a>
 
-## 1.4.0 版本
+## 2.0.0 版本
 
-最新正式版本为 **1.4.0**，已于 2026-11-16 发布到 Maven Central。增加可选事件排障观察并隔离自定义 logger 异常，保留既有投递、取消、sticky、scope 契约与配置 ABI。
+**2.0.0** 已于 2026-12-30 发布到 Maven Central。支持绑定事件来源、等待订阅就绪和选择回放范围。旧 Android 全局与 `FlowBus.global` 仍相互隔离，迁移时请同时切换同一事件的收发方。
 
-- Android：`io.github.logan0817:flowbus:1.4.0`；纯 JVM：`io.github.logan0817:flowbus-core:1.4.0`。
-- Compose 按需添加 `implementation("io.github.logan0817:flowbus-compose:1.4.0")`，基础两个坐标不传递 Compose。
-- [1.4.0 用法、正式制品、成本与回退](docs/release-notes-1.4.0.md)；[1.3.1 历史修复](docs/release-notes-1.3.1.md)；[1.3.0 功能说明](docs/release-notes-1.3.0.md)；[1.2.0 历史说明](docs/release-notes-1.2.0.md)。
+- Android：`io.github.logan0817:flowbus:2.0.0`；纯 JVM：`io.github.logan0817:flowbus-core:2.0.0`。
+- Compose 按需添加 `implementation("io.github.logan0817:flowbus-compose:2.0.0")`，基础两个坐标不传递 Compose。
+- [2.0.0 验收与回退](docs/release-notes-2.0.0.md) · [1.4.0 用法、正式制品、成本与回退](docs/release-notes-1.4.0.md)；[1.3.1 历史修复](docs/release-notes-1.3.1.md)；[1.3.0 功能说明](docs/release-notes-1.3.0.md)；[1.2.0 历史说明](docs/release-notes-1.2.0.md)。
 
 排障默认关闭。完整订阅跟踪须先安装观察器再取得 Flow；开启有实际成本，建议临时排障使用。见[用法](flowbus-core/README.md#event-diagnostics-140)和[实施验收记录](docs/implementation-plan-1.4.0.md)。
 
@@ -225,7 +225,7 @@ Android 支持 API 21+，发布字节码目标为 Java 8。库使用 Kotlin 1.9.
 
 ## 示例应用
 
-在 Android Studio 中运行 [app 模块](./app) 即可体验本地 2.0 开发版。首页点击「发送事件」，计数在订阅回调执行后更新。窗口宽度达到 720dp 时切换为[双栏首页](docs/demo/wide-zh.png)，左侧试发事件和使用工具，右侧浏览场景。两侧可独立滚动。
+在 Android Studio 中运行 [app 模块](./app) 即可体验 2.0 示例。首页点击「发送事件」，计数在订阅回调执行后更新。窗口宽度达到 720dp 时切换为[双栏首页](docs/demo/wide-zh.png)，左侧试发事件和使用工具，右侧浏览场景。两侧可独立滚动。
 
 <p>
   <img src="docs/demo/home-zh.png" alt="浅色首页和事件接收计数" width="30%" />

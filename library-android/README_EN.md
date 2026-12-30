@@ -2,7 +2,7 @@
 
 # FlowBus Android
 
-**1.4.0 stable** · Installation examples below use Maven Central. For the local **2.0.0**, see [Quick start](../docs/en/quick-start-2.0.md) or [Migrate from 1.x](../docs/en/migration-2.0.md).
+**2.0.0 on Maven Central** · [Quick start](../docs/en/quick-start-2.0.md) · [Migrate from 1.x](../docs/en/migration-2.0.md) · [Release notes](../docs/en/release-notes-2.0.0.md)
 
 `library-android` is the Android adapter module of FlowBus.
 
@@ -11,12 +11,12 @@ The Gradle module directory is `library-android`, and the published artifact is:
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 If you are integrating FlowBus into an Android app, this is usually the place to start.
 
-**1.4.0 is published to Maven Central.** It adds optional event diagnostics and isolates logger failures while preserving existing contracts. See the [1.4.0 release notes](../docs/en/release-notes-1.4.0.md) for verification, costs and rollback.
+See [2.0.0 release notes](../docs/en/release-notes-2.0.0.md) for compatibility, verification and rollback.
 
 ## Guide map
 
@@ -47,7 +47,7 @@ FlowBus is a good fit for asynchronous events where one place sends a notificati
 [![Maven Central](https://img.shields.io/maven-central/v/io.github.logan0817/flowbus.svg?label=Latest%20Release)](https://central.sonatype.com/artifact/io.github.logan0817/flowbus)
 
 ```gradle
-implementation("io.github.logan0817:flowbus:1.4.0")
+implementation("io.github.logan0817:flowbus:2.0.0")
 ```
 
 ### 2. Define an event type
@@ -417,9 +417,9 @@ These APIs only read the latest value currently in sticky replay and then clear 
 
 <a id="sticky-peek"></a>
 
-### Read the latest value without clearing replay (unreleased)
+### Read the latest value without clearing replay (since 2.0)
 
-Development sources add the following APIs; published 1.4.0 artifacts do not contain them:
+These read-only APIs are available in 2.0.0.
 
 ```kotlin
 val latest = peekStickyLatestEvent<SessionReadyEvent>()
@@ -461,7 +461,7 @@ postEvent<MainEvent>(MainEvent.ShowToast(message = "success"))
 
 ## Channel configuration
 
-Available in the published 1.2.0 release; 1.1.0 does not provide these APIs. Use Maven Central with `io.github.logan0817:flowbus-core:1.4.0` or `io.github.logan0817:flowbus:1.4.0`, and [release notes](../docs/en/release-notes-1.2.0.md) for changes and evidence.
+Available in the published 1.2.0 release; 1.1.0 does not provide these APIs. Use Maven Central with `io.github.logan0817:flowbus-core:2.0.0` or `io.github.logan0817:flowbus:2.0.0`, and [release notes](../docs/en/release-notes-1.2.0.md) for changes and evidence.
 
 <a id="android-owner-configuration"></a>
 
@@ -662,7 +662,7 @@ Snapshots are diagnostic views, not readiness barriers or cross-thread transacti
 
 ## 1.4.0: Android event diagnostics
 
-These APIs are included in the published `flowbus:1.4.0` coordinate. Use the [local candidate workflow](../CONTRIBUTING.md#candidate-builds) only when verifying source changes.
+These APIs have been available since 1.4.0. Use the [local candidate workflow](../CONTRIBUTING.md#candidate-builds) only when verifying source changes.
 
 Install an observer before obtaining the Flow or registering subscriptions to track. For example, observe the Activity source on a Fragment's main thread:
 

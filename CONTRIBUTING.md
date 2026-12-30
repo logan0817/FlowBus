@@ -109,7 +109,7 @@ Kotlin 参数只选择 core/普通 Android 消费者编译器，不用于 Compos
 
 ## 本地验证开发制品
 
-1.4.0 的 core、Android 和可选 Compose 坐标已发布到 Maven Central，普通接入直接使用正式仓库。验证本地源码修改时，在仓库根目录执行：
+2.0.0 的 core、Android 和可选 Compose 坐标已发布到 Maven Central，普通接入直接使用正式仓库。验证本地源码修改时，在仓库根目录执行：
 
 ```bash
 ./gradlew publishToMavenLocal "-Dmaven.repo.local=$PWD/build/candidate-maven"
@@ -130,6 +130,6 @@ repositories {
 }
 ```
 
-本地候选 Android 使用 `implementation("io.github.logan0817:flowbus:1.4.0")`；纯 JVM 使用 `implementation("io.github.logan0817:flowbus-core:1.4.0")`。若使用集中仓库管理，将仓库配置放入消费者 `settings.gradle.kts` 的 `dependencyResolutionManagement.repositories`。不要把本地候选安装成功当作正式发布或完整设备验收。
+本地候选 Android 使用 `implementation("io.github.logan0817:flowbus:2.0.0")`；纯 JVM 使用 `implementation("io.github.logan0817:flowbus-core:2.0.0")`。若使用集中仓库管理，将仓库配置放入消费者 `settings.gradle.kts` 的 `dependencyResolutionManagement.repositories`。不要把本地候选安装成功当作正式发布或完整设备验收。
 
-当前源码与公开正式版本均为 **1.4.0**。本地源码修改仍须使用隔离候选仓库，正式版本公开不代表本地修改已验收；Compose 按需添加 `io.github.logan0817:flowbus-compose:1.4.0`。实施与正式证据见 [1.4.0 方案](docs/implementation-plan-1.4.0.md)及[发布说明](docs/release-notes-1.4.0.md)。不要覆盖已发布版本。
+当前源码与公开正式版本均为 **2.0.0**。本地源码修改仍须使用隔离候选仓库，正式版本公开不代表本地修改已验收；Compose 按需添加 `io.github.logan0817:flowbus-compose:2.0.0`。实施与正式证据见 [2.0.0 方案](docs/implementation-plan-2.0.0.md)及[发布说明](docs/release-notes-2.0.0.md)。不要覆盖已发布版本。
