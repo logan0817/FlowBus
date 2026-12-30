@@ -25,6 +25,7 @@ public final class com/logan/flowbus/core/DefaultFlowBus {
 	public final fun openScope (Ljava/lang/String;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/Job;)Lcom/logan/flowbus/core/FlowBusScope;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun raw ()Lcom/logan/flowbus/core/FlowBus;
@@ -103,6 +104,10 @@ public final class com/logan/flowbus/core/EventChannelExtensionsKt {
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;)Lkotlinx/coroutines/flow/Flow;
 	public static final fun flowOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/ScopedFlowBus;)Lkotlinx/coroutines/flow/Flow;
+	public static final fun peekStickyLatest (Lcom/logan/flowbus/core/EventChannel;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;)Ljava/lang/Object;
+	public static final fun peekStickyLatestOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/ScopedFlowBus;)Ljava/lang/Object;
 	public static final fun post (Lcom/logan/flowbus/core/EventChannel;Ljava/lang/Object;)Z
 	public static final fun postOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBus;Ljava/lang/Object;)Z
 	public static final fun postOn (Lcom/logan/flowbus/core/EventChannel;Lcom/logan/flowbus/core/FlowBusScope;Ljava/lang/Object;)Z
@@ -190,6 +195,7 @@ public final class com/logan/flowbus/core/FlowBus {
 	public final fun openScope (Ljava/lang/String;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/CoroutineScope;)Lcom/logan/flowbus/core/FlowBusScope;
 	public final fun openScope (Ljava/lang/String;Lkotlinx/coroutines/Job;)Lcom/logan/flowbus/core/FlowBusScope;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V
@@ -607,6 +613,7 @@ public final class com/logan/flowbus/core/FlowBusScope : com/logan/flowbus/core/
 	public final fun getScopeName ()Ljava/lang/String;
 	public final fun inspectChannel (Lcom/logan/flowbus/core/EventKey;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
 	public final fun isClosed ()Z
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V
@@ -685,6 +692,7 @@ public final class com/logan/flowbus/core/ScopedFlowBus {
 	public final fun flow (Lcom/logan/flowbus/core/EventKey;Lkotlin/jvm/functions/Function0;)Lkotlinx/coroutines/flow/Flow;
 	public final fun getScopeName ()Ljava/lang/String;
 	public final fun inspectChannel (Lcom/logan/flowbus/core/EventKey;)Lcom/logan/flowbus/core/FlowBusChannelSnapshot;
+	public final fun peekStickyLatest (Lcom/logan/flowbus/core/EventKey;)Ljava/lang/Object;
 	public final fun post (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun postSticky (Lcom/logan/flowbus/core/EventKey;Ljava/lang/Object;)Z
 	public final fun removeEvent (Lcom/logan/flowbus/core/EventKey;)V

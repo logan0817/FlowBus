@@ -11,8 +11,10 @@ import kotlin.reflect.KClass
  */
 class EventKey<T : Any> internal constructor(
     val name: String,
-    val valueType: KClass<out Any>?
+    valueType: KClass<T>?
 ) {
+    val valueType: KClass<out Any>? = valueType
+
     init {
         require(name.isNotBlank()) { "EventKey name must not be blank." }
     }

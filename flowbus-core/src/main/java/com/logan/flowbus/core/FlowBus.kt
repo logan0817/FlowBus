@@ -269,6 +269,15 @@ class FlowBus(
     }
 
     /**
+     * 同步读取最近的 sticky replay，不清空缓存、不订阅，也不创建或绑定通道。
+     * 无缓存时返回 null；类型冲突抛 IllegalArgumentException。结果是当前快照，
+     * 读取后其他线程仍可更新或清理缓存；需要读取并清空时使用 [consumeStickyLatest]。
+     */
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        return rootStore.peekStickyLatest(key)
+    }
+
+    /**
      * 返回指定名称对应的 scoped bus。
      *
      * 同名 [scopeName] 会复用同一个 scoped store，直到该 store 被 [removeScope] 或
@@ -282,6 +291,7 @@ class FlowBus(
             removeScopeAction = ::removeScope,
             configProvider = { config }
         ).withChannelInspector { key -> scopedStores[scopeName]?.store?.inspectChannel(key) }
+            .withStickyReader { key -> scopedStores[scopeName]?.store?.peekStickyLatest(key) }
     }
 
     /**
@@ -502,6 +512,7 @@ class FlowBus(
             removeScopeAction = ::removeScope,
             configProvider = { config }
         ).withChannelInspector(store::inspectChannel)
+            .withStickyReader { key -> store.peekStickyLatest(key) }
     }
 
     private fun closeOpenScope(scopeName: String, scope: FlowBusScope) {

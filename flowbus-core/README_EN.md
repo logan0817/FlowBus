@@ -804,6 +804,29 @@ Sticky replay is managed separately from live broadcast. After the underlying se
 | One-time latest sticky consumption | `consumeStickyLatest(...)` | not after read | Yes | latest result should be read only once | does not prevent another thread from writing a new sticky value later |
 | Remove normal-event channel | `removeEvent(...)` | not applicable | not applicable | make later normal-event access create a fresh channel | does not affect the sticky channel with the same name |
 
+<a id="sticky-peek"></a>
+
+### Read the latest value without clearing replay (unreleased)
+
+Development sources add `peekStickyLatest`; the published Maven Central 1.4.0 artifacts do not contain this API.
+
+```kotlin
+val bus = FlowBus()
+val channel = eventChannel<String>("session.ready")
+channel.postStickyOn(bus, "ready")
+val latest = channel.peekStickyLatestOn(bus) // "ready", replay stays intact
+val replayed = channel.stickyFlowOn(bus).first() // a later subscriber still receives "ready"
+```
+
+Import `com.logan.flowbus.core.*` and `kotlinx.coroutines.flow.first`, and call `first()` in a coroutine.
+Equivalent entry points exist on `FlowBus`, `ScopedFlowBus`, `FlowBusScope`, and `DefaultFlowBus`, with an `EventKey` or reified type and event name. Channels expose `peekStickyLatest()` and `peekStickyLatestOn(source)`.
+
+The result is a reference to the latest committed replay value, without copying the payload, clearing history, subscribing, or changing publication metrics. Missing replay, normal events, and `stickyReplay = 0` return `null`; conflicting bound types throw `IllegalArgumentException`. Reading does not bind unknown channels, create unknown scoped stores, or initialize `DefaultFlowBus`. Closing or closed owned scopes reject reads.
+
+This is a snapshot: another thread may publish, clear, or consume afterward. A separate peek and clear cannot replace atomic `consumeStickyLatest`. Pending suspended publications are excluded, and replay retains its existing separation from live delivery under `DROP_LATEST`. Use this for synchronous access to a recent initialization result, rather than long-lived state management.
+
+The design draws on [EventBus getStickyEvent](https://github.com/greenrobot/EventBus/blob/V3.3.1/EventBus/src/org/greenrobot/eventbus/EventBus.java) and [SharedFlow replayCache](https://kotlinlang.org/api/kotlinx.coroutines/kotlinx-coroutines-core/kotlinx.coroutines.flow/-shared-flow/replay-cache.html), preserving FlowBus channel and source isolation. See [FlowBusStickyPeekTest](src/test/java/com/logan/flowbus/core/FlowBusStickyPeekTest.kt).
+
 `consumeStickyLatest(...)` reads the latest value in sticky replay and immediately clears that replay cache.
 
 It is for narrow “consume the latest result once” cases. The read and clear are only guaranteed to happen continuously inside the current store. It does not prevent another thread from writing a new sticky value later, and it should not replace state management.

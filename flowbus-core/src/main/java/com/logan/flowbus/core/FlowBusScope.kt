@@ -297,6 +297,14 @@ class FlowBusScope internal constructor(
         }
     }
 
+    /** 只读取得最近的 sticky replay，不创建 store；关闭中或已关闭的句柄拒绝读取。 */
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        return operationLock.withLock {
+            check(!isClosing && !isClosed) { "FlowBusScope '$scopeName' is already closed." }
+            scopedBus.peekStickyLatest(key)
+        }
+    }
+
     /**
      * 将当前 scope 绑定到指定 [Job] 生命周期。
      *

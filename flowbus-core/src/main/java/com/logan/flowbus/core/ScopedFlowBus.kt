@@ -16,6 +16,18 @@ class ScopedFlowBus internal constructor(
     private val configProvider: () -> FlowBusConfig = { FlowBusConfig() }
 ) {
     private var channelInspector: ((EventKey<*>) -> FlowBusChannelSnapshot?)? = null
+    private var stickyReader: ((EventKey<*>) -> Any?)? = null
+
+    internal fun withStickyReader(reader: (EventKey<*>) -> Any?): ScopedFlowBus {
+        stickyReader = reader
+        return this
+    }
+
+    /** 只读取得最近的 sticky replay；无缓存返回 null，不创建 store 或绑定通道。 */
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        return stickyReader?.invoke(key) as T?
+    }
 
     // 独立只读 lookup 避免查询时调用会创建 store 的 provider，并保留既有构造描述符。
     internal fun withChannelInspector(inspector: (EventKey<*>) -> FlowBusChannelSnapshot?): ScopedFlowBus {

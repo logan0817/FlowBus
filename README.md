@@ -8,6 +8,8 @@ FlowBus 是一个基于 Kotlin Coroutines / Flow 的 Flow-first 事件框架，�
 
 ## 功能点
 
+开发源码新增不清空缓存的 sticky 最近值读取，见 [core](flowbus-core/README.md#sticky-peek) / [Android](library-android/README.md#sticky-peek)。该功能尚未发布，以下安装坐标仍为正式 1.4.0。
+
 | 能力 | 用法入口 | 适合场景 |
 | --- | --- | --- |
 | 全局事件广播 | `postEvent(...)` / `onEvent<T> { ... }` | 登录成功、后台同步完成、多个页面刷新 |

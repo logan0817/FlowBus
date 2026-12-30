@@ -345,6 +345,11 @@ class FlowEventBus : ViewModel() {
         return bus.consumeStickyLatest(eventKey(name = eventName, valueType = valueType))
     }
 
+    /** 只读取得最近的 sticky replay；无缓存返回 null，不清空缓存或创建通道。 */
+    fun <T : Any> peekStickyLatestEvent(eventName: String, valueType: KClass<T>): T? {
+        return bus.peekStickyLatest(eventKey(name = eventName, valueType = valueType))
+    }
+
     private fun requireDelayMillis(delayMillis: Long) {
         require(delayMillis >= 0) { "delayMillis must be >= 0." }
     }

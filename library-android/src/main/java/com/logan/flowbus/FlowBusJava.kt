@@ -78,6 +78,16 @@ object FlowBusJava {
         return flowEventBusFor(owner).postResult(channel.name, value, channel.valueType, isSticky = true)
     }
 
+    /** 只读取得全局来源最近的 sticky replay；首次调用可创建来源，不清空缓存。 */
+    @JvmStatic
+    fun <T : Any> peekStickyLatest(channel: EventChannel<T>): T? = channel.peekStickyLatest()
+
+    /** 只读取得指定 owner 最近的 sticky replay；首次调用可创建来源，不清空缓存。 */
+    @MainThread
+    @JvmStatic
+    fun <T : Any> peekStickyLatestFrom(owner: ViewModelStoreOwner, channel: EventChannel<T>): T? =
+        channel.peekStickyLatestFrom(owner)
+
     /**
      * 查询全局来源的已绑定通道；首次查询会按 Android 全局入口规则获取或创建来源。
      * 未知通道返回 null，不为查询绑定或创建通道。

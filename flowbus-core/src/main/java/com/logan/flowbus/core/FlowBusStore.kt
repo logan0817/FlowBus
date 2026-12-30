@@ -257,6 +257,18 @@ internal class FlowBusStore(
         }
     }
 
+    fun <T : Any> peekStickyLatest(key: EventKey<T>): T? {
+        requireKnownKeyTypeMatches(key)
+        val latest = synchronized(stickyReplayLock) {
+            stickyEventFlows[key.name]?.peekLatest()
+        } ?: return null
+        require(key.valueType == null || key.valueType.isInstance(latest)) {
+            "Sticky event '${key.name}' does not match ${key.valueType?.qualifiedName}."
+        }
+        @Suppress("UNCHECKED_CAST")
+        return latest as T
+    }
+
     fun <T : Any> consumeStickyLatest(key: EventKey<T>): T? {
         if (!prepareCleanupKey(key, stickyEventFlows.containsKey(key.name))) return null
         return synchronized(stickyReplayLock) {
@@ -556,6 +568,11 @@ internal class FlowBusStore(
                 singleReplayValue = null
                 replayValues.clear()
             }
+        }
+
+        fun peekLatest(): Any? = synchronized(commitLock) {
+            if (replayCapacity == 1) singleReplayValue?.value
+            else replayValues.lastEntry()?.value?.value
         }
 
         fun consumeLatestAndReset(): Any? {

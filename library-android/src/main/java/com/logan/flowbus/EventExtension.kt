@@ -6,6 +6,31 @@ import androidx.lifecycle.ViewModelStoreOwner
 import com.logan.flowbus.core.defaultEventName
 
 /**
+ * 只读取得全局来源最近的 sticky replay，不清空缓存或订阅；无缓存返回 null。
+ * 首次调用可创建 Android 全局来源，须先完成 FlowBusAndroid.configure。
+ * 返回值是当前快照，读取后仍可被其他线程更新或清理。
+ */
+inline fun <reified T : Any> peekStickyLatestEvent(
+    eventName: String = defaultEventName<T>()
+): T? {
+    return GlobalViewModelStore.get(FlowEventBus::class.java)
+        .peekStickyLatestEvent(eventName = eventName, valueType = T::class)
+}
+
+/** 只读取得指定 owner 最近的 sticky replay；首次调用可创建来源，但不绑定通道。 */
+@MainThread
+inline fun <reified T : Any> peekStickyLatestEvent(
+    owner: ViewModelStoreOwner,
+    eventName: String = defaultEventName<T>()
+): T? {
+    return (if (owner === GlobalViewModelStore) {
+        GlobalViewModelStore.get(FlowEventBus::class.java)
+    } else {
+        ViewModelProvider(owner).get(FlowEventBus::class.java)
+    }).peekStickyLatestEvent(eventName = eventName, valueType = T::class)
+}
+
+/**
  * 从全局总线中彻底移除事件类型 [T] 的粘性 Flow 及其重放缓存。
  */
 inline fun <reified T : Any> removeStickyEvent(

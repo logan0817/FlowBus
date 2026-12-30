@@ -1,5 +1,13 @@
 # Changelog
 
+## 未发布
+
+- 新增 `peekStickyLatest`，同步读取最新 sticky replay 并保留完整缓存，覆盖 core 实例、共享/owned scope、默认单例、命名 channel，以及 Android 全局、owner 和 Java 入口。未知 core 通道/scope 不创建登记，默认单例未初始化时不触发初始化；Android 首次来源获取仍可能创建 `FlowEventBus`。用法与并发边界见 [core](flowbus-core/README.md#sticky-peek) / [Android](library-android/README.md#sticky-peek)。
+- 收紧 Java 可见的 `EventKey` 构造器泛型约束，拒绝泛型值类型与运行时类型矛盾的源代码，保留原构造器 JVM 描述符及 getter 类型。推荐继续使用 `eventKey` 工厂；历史已编译的不安全调用不会因此自动获得运行时校验。
+- 修复 Compose 消费者非协作取消验证的失败清理顺序，在退出超时作用域前释放等待门闩；增加两个非协作分支的失败注入，保留原有十一阶段验收。
+
+上述改动属于开发源码，尚未进入 Maven Central 的 1.4.0 制品。
+
 ## 1.4.0（2026-11-16）
 
 - 新增实例级、可关闭的元数据诊断观察器，覆盖发送结果、真实订阅起止与错误阶段。

@@ -2,6 +2,8 @@
 
 # FlowBus
 
+Development sources add non-consuming sticky reads; see [core](flowbus-core/README_EN.md#sticky-peek) / [Android](library-android/README_EN.md#sticky-peek). This feature is unreleased; installation coordinates below still refer to published 1.4.0.
+
 FlowBus is a Flow-first event framework built on Kotlin Coroutines / Flow. It is designed for event broadcast, named channels, scoped events, and sticky latest-value replay in Android and Kotlin projects.
 
 It solves the “one place sends a notification, multiple places may react” problem. It is not a state-management framework, a replacement for direct function calls, a request-response mechanism, or a reliable queue.

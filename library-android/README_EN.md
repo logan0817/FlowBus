@@ -413,6 +413,23 @@ These APIs only read the latest value currently in sticky replay and then clear 
 
 <a id="event-modeling-advice"></a>
 
+<a id="sticky-peek"></a>
+
+### Read the latest value without clearing replay (unreleased)
+
+Development sources add the following APIs; published 1.4.0 artifacts do not contain them:
+
+```kotlin
+val latest = peekStickyLatestEvent<SessionReadyEvent>()
+val ownerLatest = peekStickyLatestEvent<SessionReadyEvent>(owner = requireActivity())
+val channelLatest = sessionReadyChannel.peekStickyLatest()
+val ownerChannelLatest = sessionReadyChannel.peekStickyLatestFrom(requireActivity())
+```
+
+Missing replay returns `null`. Reads do not subscribe, clear replay, or bind unknown channels; later sticky subscribers can still receive the existing history. Java callers use `FlowBusJava.peekStickyLatest(channel)` / `peekStickyLatestFrom(owner, channel)`. Existing `FlowEventBus` instances expose `peekStickyLatestEvent(eventName, valueType)`. Owner operations require the main thread.
+
+As with existing Android queries, first source acquisition may create a `FlowEventBus`, so configure `FlowBusAndroid` beforehand. Core `DefaultFlowBus.peekStickyLatest` instead leaves an uninitialized singleton untouched. The result is a snapshot, not a guarantee about future cache contents. Use `consumeStickyLatestEvent` for atomic read-and-clear. Normal events and zero-replay channels return `null`; type conflicts fail explicitly. See the [core contract](../flowbus-core/README_EN.md#sticky-peek).
+
 ## Event modeling
 
 Recommended order:
